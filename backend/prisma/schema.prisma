@@ -385,6 +385,7 @@ model Sale {
   saleDate           DateTime       @default(now())
   subtotal           Decimal        @db.Decimal(14, 2)
   discount           Decimal        @default(0) @db.Decimal(14, 2)
+  discountReason     String?
   tax                Decimal        @default(0) @db.Decimal(14, 2)
   total              Decimal        @db.Decimal(14, 2)
   amountPaid         Decimal        @db.Decimal(14, 2)
@@ -408,23 +409,25 @@ model Sale {
 }
 
 model SaleItem {
-  id            String          @id @default(uuid()) @db.Uuid
-  saleId        String          @db.Uuid
-  businessId    String          @db.Uuid
-  productId     String          @db.Uuid
-  variantId     String?         @db.Uuid
-  quantity      Decimal         @db.Decimal(14, 3)
-  unit          String?
-  stockQuantity Decimal         @db.Decimal(14, 3)
-  returnedQty   Decimal         @default(0) @db.Decimal(14, 3)
-  unitPrice     Decimal         @db.Decimal(14, 2)
-  unitCost      Decimal         @db.Decimal(14, 2)
-  discount      Decimal         @default(0) @db.Decimal(14, 2)
-  lineTotal     Decimal         @db.Decimal(14, 2)
-  sale          Sale            @relation(fields: [saleId], references: [id])
-  product       Product         @relation(fields: [productId], references: [id])
-  variant       ProductVariant? @relation(fields: [variantId], references: [id])
-  returns       ReturnItem[]
+  id          String          @id @default(uuid()) @db.Uuid
+  saleId      String          @db.Uuid
+  businessId  String          @db.Uuid
+  productId   String          @db.Uuid
+  variantId   String?         @db.Uuid
+  quantity    Decimal         @db.Decimal(14, 3)
+  unit        String?
+  stockQuantity Decimal      @db.Decimal(14, 3)
+  returnedQty Decimal         @default(0) @db.Decimal(14, 3)
+  unitPrice   Decimal         @db.Decimal(14, 2)
+  listUnitPrice Decimal?      @db.Decimal(14, 2)
+  priceOverrideReason String?
+  unitCost    Decimal         @db.Decimal(14, 2)
+  discount    Decimal         @default(0) @db.Decimal(14, 2)
+  lineTotal   Decimal         @db.Decimal(14, 2)
+  sale        Sale            @relation(fields: [saleId], references: [id])
+  product     Product         @relation(fields: [productId], references: [id])
+  variant     ProductVariant? @relation(fields: [variantId], references: [id])
+  returns     ReturnItem[]
 
   @@index([businessId])
   @@index([productId])

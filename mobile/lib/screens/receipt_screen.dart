@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
 import '../core/theme.dart';
@@ -68,6 +68,10 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
         final value = snapshot.data!;
         final sale = value.sale;
         final rows = value.items;
+        final paymentRows =
+            value.snapshot['payments'] as List? ??
+            sale['payments'] as List? ??
+            [];
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -116,7 +120,7 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
                               'Product',
                         ),
                         subtitle: Text(
-                          '${row['quantity']} × ${kes(numberValue(row['unitPrice'] ?? row['sellingPrice']))}${numberValue(row['lineDiscount'] ?? row['discount']) > 0 ? ' · discount ${kes(numberValue(row['lineDiscount'] ?? row['discount']))}' : ''}',
+                          '${row['quantity']} × ${kes(numberValue(row['unitPrice'] ?? row['sellingPrice']))}${numberValue(row['listUnitPrice']) > 0 && numberValue(row['listUnitPrice']) != numberValue(row['unitPrice']) ? ' · regular ${kes(numberValue(row['listUnitPrice']))}' : ''}${row['priceOverrideReason'] == null ? '' : ' · ${row['priceOverrideReason']}'}${numberValue(row['lineDiscount'] ?? row['discount']) > 0 ? ' · discount ${kes(numberValue(row['lineDiscount'] ?? row['discount']))}' : ''}',
                         ),
                         trailing: Text(kes(numberValue(row['lineTotal']))),
                       ),
@@ -133,6 +137,10 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
                         sale['discount'] ?? value.snapshot['discount'],
                       ),
                     ),
+                    if (value.snapshot['discountReason'] != null)
+                      Text(
+                        'Discount reason: ${value.snapshot['discountReason']}',
+                      ),
                     _line(
                       'Tax',
                       numberValue(sale['tax'] ?? value.snapshot['tax']),
@@ -141,11 +149,12 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
                     _line('Paid', numberValue(sale['amountPaid'])),
                     _line('Balance due', numberValue(sale['balanceDue'])),
                     Text(
-                      'Payment method: ${value.snapshot['method'] ?? (sale['payments'] as List? ?? []).firstOrNull?['method'] ?? 'CREDIT'}',
+                      'Payment method: ${value.snapshot['method'] == 'SPLIT' ? 'Split payment' : value.snapshot['method'] ?? (sale['payments'] as List? ?? []).firstOrNull?['method'] ?? 'CREDIT'}',
                     ),
-                    for (final payment in sale['payments'] as List? ?? [])
-                      if ((payment as Map)['reference'] != null)
-                        Text('Payment reference: ${payment['reference']}'),
+                    for (final rawPayment in paymentRows)
+                      Text(
+                        '${(rawPayment as Map)['method']}: ${kes(numberValue(rawPayment['amount']))}${rawPayment['reference'] == null ? '' : ' · ${rawPayment['reference']}'}',
+                      ),
                     if (value.footer?.isNotEmpty == true) ...[
                       const SizedBox(height: 14),
                       Center(
@@ -182,9 +191,9 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
                   label: const Text('Share summary'),
                 ),
                 OutlinedButton.icon(
-                  onPressed: null,
+                  onPressed: busy ? null : () => _action(service.printPdf),
                   icon: Icon(Icons.print_outlined),
-                  label: Text('Print · Coming soon'),
+                  label: Text('Print receipt'),
                 ),
               ],
             ),

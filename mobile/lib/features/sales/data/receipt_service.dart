@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:pdf/widgets.dart' as pw;
+import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../../core/api.dart';
@@ -106,9 +107,9 @@ class ReceiptService {
             data: [
               for (final row in items)
                 [
-                  row['name'] ?? row['product']?['name'] ?? 'Product',
+                  '${row['name'] ?? row['product']?['name'] ?? 'Product'}${row['priceOverrideReason'] == null ? '' : '\nPrice change: ${row['priceOverrideReason']}'}',
                   '${row['quantity'] ?? ''}${row['unit'] == null ? '' : ' ${row['unit']}'}',
-                  kes(numberValue(row['unitPrice'] ?? row['sellingPrice'])),
+                  '${kes(numberValue(row['unitPrice'] ?? row['sellingPrice']))}${numberValue(row['listUnitPrice']) > 0 && numberValue(row['listUnitPrice']) != numberValue(row['unitPrice']) ? '\nRegular ${kes(numberValue(row['listUnitPrice']))}' : ''}',
                   kes(numberValue(row['lineDiscount'] ?? row['discount'])),
                   kes(numberValue(row['lineTotal'])),
                 ],
@@ -126,6 +127,8 @@ class ReceiptService {
             'Discount',
             numberValue(sale['discount'] ?? snap['discount']),
           ),
+          if (snap['discountReason'] != null)
+            pw.Text('Discount reason: ${snap['discountReason']}'),
           _pdfRow('Tax', numberValue(sale['tax'] ?? snap['tax'])),
           _pdfRow(
             'Total',
@@ -197,6 +200,11 @@ class ReceiptService {
         text: 'Receipt from ${receipt.businessName}',
       ),
     );
+  }
+
+  Future<void> printPdf(ReceiptBundle receipt) async {
+    final bytes = await pdf(receipt);
+    await Printing.layoutPdf(onLayout: (_) async => bytes);
   }
 
   Future<Uri?> downloadPdf(ReceiptBundle receipt) async => FilePicker.saveFile(
