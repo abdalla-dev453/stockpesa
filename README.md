@@ -1,6 +1,6 @@
 # StockPesa
 
-[![NestJS](https://img.shields.io/badge/backend-NestJS%2010-ea2849.svg)](https://nestjs.com/)
+[![NestJS](https://img.shields.io/badge/backend-NestJS%2012-ea2849.svg)](https://nestjs.com/)
 [![Flutter](https://img.shields.io/badge/mobile-Flutter%203-02569B.svg)](https://flutter.dev/)
 [![Prisma](https://img.shields.io/badge/ORM-Prisma%205-2D3748.svg)](https://www.prisma.io/)
 [![PostgreSQL](https://img.shields.io/badge/database-PostgreSQL%2016-336791.svg)](https://www.postgresql.org/)
@@ -42,7 +42,7 @@ flowchart LR
 ```
 
 - **Frontend:** Flutter (Dart 3.10+), Riverpod state management, GoRouter, Dio HTTP client, Flutter Secure Storage, PDF receipt generation.
-- **Backend:** NestJS, TypeScript, class-validator, Passport/JWT, bcrypt password hashing.
+- **Backend:** NestJS 12, TypeScript, class-validator, Passport/JWT, bcrypt password hashing, Swagger/OpenAPI at `/docs`, optional S3/local file storage.
 - **Database & Storage:** PostgreSQL 16, Prisma ORM with exact decimal (`NUMERIC`) currency storage, integer-cent financial arithmetic, and product-level PostgreSQL advisory locks.
 
 ---
@@ -57,17 +57,23 @@ stockpesa/
 │   │   ├── auth/             # Authentication & session management
 │   │   ├── business/         # Business profile & tenant metadata
 │   │   ├── catalog/          # Products, categories, barcode lookup & CSV import
+│   │   ├── common/           # Shared auth, money, inventory, storage, filters
 │   │   ├── customers/        # Customer credit ledgers & debt tracking
-│   │   ├── insights/         # Analytics, reporting & low-stock alerts
+│   │   ├── health/           # Readiness/health checks
+│   │   ├── insights/         # Analytics, reporting, alerts & market insights
+│   │   ├── notifications/    # Firebase push + outbox
 │   │   ├── payments/         # M-Pesa, card, cash payment handling
 │   │   ├── sales/            # POS checkout, receipt snapshots & returns
-│   │   └── stock/            # Intake, stock adjustments & audit records
+│   │   ├── stock/            # Intake, stock adjustments & audit records
+│   │   └── stock-counts/     # Physical stock count sessions
 │   └── test/                 # Integration & monetary calculation test suites
 ├── mobile/                   # Flutter Android & iOS application
 │   ├── lib/                  # App shell, features, screens & routing
-│   │   ├── app/              # App router & responsive shell
-│   │   ├── core/             # Dio client, secure session store & theme
-│   │   └── features/         # Feature repositories (products, sales, customers, stock)
+│   │   ├── app/              # App router, responsive shell & theme provider
+│   │   ├── core/             # Dio client, secure session store, offline sync, theme
+│   │   ├── features/         # Feature repositories (auth, products, sales, stock, customers, dashboard, insights, settings)
+│   │   └── screens/          # Migrated and legacy feature screens
+│   ├── assets/branding/      # Product icon, wordmark and onboarding art
 │   └── test/                 # Widget and unit test suites
 ├── docs/                     # Specifications, QA checklists & pitch collateral
 ├── docker-compose.yml        # Local development stack (API + Postgres + Seed)
@@ -87,6 +93,12 @@ The project follows a modular git workflow with specialized branches pushed to t
 | `feature/backend-domain`     | Core API domains: auth, catalog, stock movement ledger, checkout, customers, and reporting |
 | `feature/flutter-foundation` | Flutter mobile foundation, theme, routing, API client, and secure session management       |
 | `feature/flutter-workflows`  | End-to-end mobile screens: checkout, stock adjustments, customer debt, and receipts        |
+| `feature/my-shop-board`      | Personalized home board, role defaults and saved layout preferences                        |
+| `feature/v1.1-release-hardening` | V1.1 focus: notification preferences/push outbox, registration consent and release readiness |
+| `feature/v2-phase-a-followups` | Variant stock ledgers, unit snapshots, dashboard preferences and sale pricing audit trails |
+| `feature/v2-product-catalogue` | Product catalogue redesign, image handling and tag/category UI                             |
+| `feature/retail-ux-refresh`  | Retail UX refresh and audited sale pricing                                                 |
+| `feature/offline-first-pos`  | Encrypted offline snapshots, ordered outboxes and idempotent sync                          |
 | `docs/release-readiness`     | Release readiness audit, QA checklists, integration suites, and deployment collateral      |
 
 ---
@@ -239,6 +251,9 @@ Comprehensive guides, specifications, and collateral are located in `docs/` and 
 | [QA Audit Report](docs/qa-audit-report.md)                     | Complete baseline audit findings, security observations, and follow-up status |
 | [Five-Minute Demo Script](docs/demo-script.md)                 | Step-by-step walkthrough script for live merchant demonstrations              |
 | [Deployment & Release Checklist](docs/deployment-checklist.md) | Production hardening, release engineering, and Google Play listing draft      |
+| [Phase 1 My Shop Board](docs/phase1-my-shop-board.md) | Home screen board layout, role defaults and preferences |
+| [Product Catalogue UI](docs/product-catalogue-ui.md) | Catalogue screen design and interaction notes |
+| [Product Catalogue QA](docs/product-catalogue-qa.md) | Manual QA checklist for the catalogue redesign |
 | [V1.1 Quality & Trust Audit](docs/v1.1-quality-trust-audit.md) | Current baseline, priority order, measurement targets, and notification architecture |
 | [Privacy Policy Template](docs/privacy-policy-template.md) | Plain-English privacy draft requiring operator completion and Kenyan legal review |
 | [Terms Template](docs/terms-and-conditions-template.md) | Service terms draft requiring operator completion and Kenyan legal review |
@@ -259,8 +274,9 @@ Comprehensive guides, specifications, and collateral are located in `docs/` and 
 - **Offline Mode:** Encrypted cached business data, stock changes, and fully paid cash sales can be queued and synced when connectivity returns. Non-cash checkout still requires a connection; queued sales rejected by the server stay on-device for review.
 - **Single Branch:** Designed for single-shop operations with unified stock and staff.
 
-### V1.1 Roadmap
+### Roadmap
 
 1. Accountant-ready PDF and Excel report exports.
-3. Merchant-requested reporting intervals and tax configuration.
-4. Multi-location / multi-branch stock transfers and consolidated analytics.
+2. Merchant-requested reporting intervals and tax configuration.
+3. Multi-location / multi-branch stock transfers and consolidated analytics.
+4. Live Daraja STK Push with end-to-end payment settlement and reconciliation.
