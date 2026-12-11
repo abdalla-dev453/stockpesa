@@ -4,7 +4,7 @@ import 'package:stockpesa/screens/auth_screen.dart';
 import 'package:stockpesa/core/theme.dart';
 
 void main() {
-  test('button themes use orange accents', () {
+  test('button themes use the brand color', () {
     final theme = stockPesaTheme();
 
     expect(
@@ -17,15 +17,15 @@ void main() {
     );
     expect(
       theme.outlinedButtonTheme.style?.side?.resolve({})?.color,
-      C.buttonOrange,
+      C.emerald,
     );
     expect(
       theme.textButtonTheme.style?.foregroundColor?.resolve({}),
-      C.buttonOrange,
+      C.emerald,
     );
     expect(
       theme.iconButtonTheme.style?.foregroundColor?.resolve({}),
-      C.buttonOrange,
+      C.emerald,
     );
     expect(theme.floatingActionButtonTheme.backgroundColor, C.amber);
   });
