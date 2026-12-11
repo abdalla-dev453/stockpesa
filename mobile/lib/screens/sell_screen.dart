@@ -13,6 +13,7 @@ import '../core/api.dart';
 import '../core/network/connectivity_provider.dart';
 import '../core/storage/cart_store.dart';
 import '../core/theme.dart';
+import '../core/widgets/app_states.dart';
 import '../core/storage/offline_store.dart';
 import '../features/sales/domain/sale_math.dart';
 import '../features/sales/data/offline_sales_sync.dart';
@@ -1601,7 +1602,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
           orElse: () => false,
         );
     return _loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading products and saved cart…')
         : widget.paymentStep
         ? _buildPaymentStep(connected)
         : _buildSaleStep(connected);
@@ -1692,11 +1693,14 @@ class _SellScreenState extends ConsumerState<SellScreen> {
               const SizedBox(width: 8),
               SizedBox(
                 height: 56,
-                width: 56,
-                child: IconButton.filledTonal(
-                  tooltip: 'Scan barcode',
+                child: FilledButton.icon(
                   onPressed: _scanBarcode,
                   icon: const Icon(Icons.qr_code_scanner),
+                  label: const Text('Scan'),
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(100, 56),
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                  ),
                 ),
               ),
             ],
