@@ -82,6 +82,7 @@ ThemeData stockPesaTheme({bool dark = false}) {
   brightness: dark ? Brightness.dark : Brightness.light,
   colorScheme: scheme,
   scaffoldBackgroundColor: background,
+  progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
   textTheme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light)
       .textTheme
       .apply(

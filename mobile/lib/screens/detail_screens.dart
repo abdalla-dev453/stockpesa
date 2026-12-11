@@ -393,7 +393,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Sales history')),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading records…')
         : RefreshIndicator(
             onRefresh: load,
             child: rows.isEmpty
@@ -1092,7 +1092,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         );
       }
       if (!snapshot.hasData) {
-        return const Center(child: CircularProgressIndicator());
+        return const LoadingState(label: 'Loading customer…');
       }
       final customer = snapshot.data!;
       final sales = customer['sales'] as List? ?? [];
@@ -1354,7 +1354,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       label: const Text('Add category'),
     ),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading records…')
         : RefreshIndicator(
             onRefresh: load,
             child: ListView.separated(
@@ -1615,7 +1615,7 @@ class _StaffScreenState extends State<StaffScreen> {
           )
         : null,
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading records…')
         : RefreshIndicator(
             onRefresh: load,
             child: ListView.separated(
@@ -1848,7 +1848,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ],
       ),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const LoadingState(label: 'Loading records…')
           : RefreshIndicator(
               onRefresh: load,
               child: ListView(
@@ -1945,10 +1945,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             C.emerald,
                           ),
                           (
-                            'Transactions',
-                            '${sales['count'] ?? 0}',
-                            Icons.receipt_long_outlined,
-                            const Color(0xFF4F46E5),
+'Transactions',
+            '${sales['count'] ?? 0}',
+            Icons.receipt_long_outlined,
+            C.forest,
                           ),
                           (
                             'Payments received',
@@ -1987,10 +1987,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             C.emerald,
                           ),
                           (
-                            'Potential margin',
-                            kes(numberValue(stock['potentialProfit'])),
-                            Icons.show_chart_rounded,
-                            const Color(0xFF7C3AED),
+'Potential margin',
+            kes(numberValue(stock['potentialProfit'])),
+            Icons.show_chart_rounded,
+            C.amber,
                           ),
                         ],
                       ];
@@ -2585,7 +2585,7 @@ class _BusinessSettingsScreenState
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Business settings')),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading records…')
         : ListView(
             padding: const EdgeInsets.all(18),
             children: [
@@ -2851,7 +2851,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       label: const Text('Start count'),
     ),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading records…')
         : RefreshIndicator(
             onRefresh: load,
             child: ListView.separated(
@@ -3083,7 +3083,7 @@ class _CountDetailScreenState extends State<CountDetailScreen> {
       ],
     ),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading records…')
         : ListView.separated(
             itemCount:
                 (data['items'] as List? ?? []).length + (showingCache ? 1 : 0),
