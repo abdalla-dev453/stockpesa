@@ -1175,8 +1175,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
             ),
           Expanded(
             child: loading
-                ? ListView(
-                    children: [
+                  ? ListView(
+                    children: const [
                       ProductSkeletonCard(),
                       ProductSkeletonCard(),
                       ProductSkeletonCard(),
