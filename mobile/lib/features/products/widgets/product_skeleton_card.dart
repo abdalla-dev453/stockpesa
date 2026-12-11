@@ -1,14 +1,10 @@
 import 'package:material_ui/material_ui.dart';
-import '../../../core/theme.dart';
 
 class ProductSkeletonCard extends StatelessWidget {
   const ProductSkeletonCard({super.key});
 
   @override
   Widget build(BuildContext context) => Card(
-    elevation: 1,
-    shadowColor: Colors.black12,
-    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -16,7 +12,7 @@ class ProductSkeletonCard extends StatelessWidget {
           height: 150,
           width: double.infinity,
           decoration: BoxDecoration(
-            color: C.border,
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
             borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
           ),
         ),
@@ -47,7 +43,7 @@ class _Line extends StatelessWidget {
       height: height,
       width: constraints.maxWidth * widthFactor,
       decoration: BoxDecoration(
-        color: C.border.withValues(alpha: 0.7),
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
         borderRadius: BorderRadius.circular(4),
       ),
     ),

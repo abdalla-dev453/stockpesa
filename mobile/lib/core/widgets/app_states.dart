@@ -5,14 +5,29 @@ class LoadingState extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) => Center(
-    child: Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        const CircularProgressIndicator(),
-        const SizedBox(height: 12),
-        Text(label),
-      ],
+  Widget build(BuildContext context) => Semantics(
+    label: label,
+    liveRegion: true,
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: Padding(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: const [
+              _SkeletonBlock(width: 148, height: 24),
+              SizedBox(height: 20),
+              _SkeletonBlock(height: 88),
+              SizedBox(height: 12),
+              _SkeletonBlock(height: 64),
+              SizedBox(height: 12),
+              _SkeletonBlock(height: 64),
+            ],
+          ),
+        ),
+      ),
     ),
   );
 }
@@ -41,6 +56,26 @@ class ErrorState extends StatelessWidget {
             ),
           ],
         ],
+      ),
+    ),
+  );
+}
+
+class _SkeletonBlock extends StatelessWidget {
+  const _SkeletonBlock({this.width, required this.height});
+
+  final double? width;
+  final double height;
+
+  @override
+  Widget build(BuildContext context) => Align(
+    alignment: Alignment.centerLeft,
+    child: Container(
+      width: width,
+      height: height,
+      decoration: BoxDecoration(
+        color: Theme.of(context).colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(8),
       ),
     ),
   );

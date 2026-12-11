@@ -77,27 +77,50 @@ class ProductCard extends StatelessWidget {
     StockStatus status,
     Color color, {
     bool compact = false,
-  }) => Container(
-    padding: EdgeInsets.symmetric(
-      horizontal: compact ? 5 : 8,
-      vertical: compact ? 3 : 4,
-    ),
-    decoration: BoxDecoration(
-      color: color.withValues(alpha: 0.12),
-      borderRadius: BorderRadius.circular(12),
-      border: Border.all(color: color.withValues(alpha: 0.35)),
-    ),
-    child: Text(
-      stockStatusLabel(status),
-      maxLines: 1,
-      softWrap: false,
-      style: TextStyle(
-        fontSize: compact ? 8 : 9,
-        fontWeight: FontWeight.w800,
-        color: color,
+  }) {
+    final label = compact
+        ? switch (status) {
+            StockStatus.inStock => 'In',
+            StockStatus.lowStock => 'Low',
+            StockStatus.outOfStock => 'Out',
+          }
+        : stockStatusLabel(status);
+    final icon = switch (status) {
+      StockStatus.inStock => Icons.check_circle_outline,
+      StockStatus.lowStock => Icons.warning_amber_rounded,
+      StockStatus.outOfStock => Icons.remove_circle_outline,
+    };
+    return Semantics(
+      label: stockStatusLabel(status),
+      child: Container(
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 5 : 8,
+          vertical: compact ? 3 : 4,
+        ),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(8),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(icon, color: color, size: 14),
+            const SizedBox(width: 4),
+            Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w700,
+                color: color,
+              ),
+            ),
+          ],
+        ),
       ),
-    ),
-  );
+    );
+  }
 
   List<Widget> _badges() {
     final badges = <Widget>[];
@@ -132,9 +155,6 @@ class ProductCard extends StatelessWidget {
 
     return Card(
       key: ValueKey(product['id']?.toString()),
-      elevation: 1,
-      shadowColor: Colors.black12,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -144,7 +164,7 @@ class ProductCard extends StatelessWidget {
             Stack(
               children: [
                 AspectRatio(
-                  aspectRatio: 1.25,
+                  aspectRatio: 1.55,
                   child: ProductImage(
                     imageUrl: imageUrl,
                     borderRadius: BorderRadius.zero,
@@ -183,7 +203,7 @@ class ProductCard extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
-                        fontSize: 11,
+                        fontSize: 14,
                         color: mutedOn(context),
                         fontWeight: FontWeight.w600,
                       ),
@@ -197,7 +217,7 @@ class ProductCard extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
-                            fontSize: 12,
+                            fontSize: 14,
                             color: mutedOn(context),
                             fontWeight: FontWeight.w700,
                           ),
@@ -292,7 +312,7 @@ class _Chip extends StatelessWidget {
     ),
     child: Text(
       label,
-      style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: color),
+      style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800, color: color),
     ),
   );
 }
@@ -335,7 +355,7 @@ class _ActionBar extends StatelessWidget {
                   'Sell',
                   maxLines: 1,
                   softWrap: false,
-                  style: TextStyle(fontSize: 12, fontWeight: FontWeight.w800),
+                  style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
                 ),
                 style: OutlinedButton.styleFrom(
                   minimumSize: const Size.fromHeight(40),

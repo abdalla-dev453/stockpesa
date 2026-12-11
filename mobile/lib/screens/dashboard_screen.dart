@@ -525,55 +525,64 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     final change = d['changePercent'] == null
         ? null
         : numberValue(d['changePercent']).toDouble();
-    final saleCount = d['saleCount'] ?? 0;
+    final saleCount = numberValue(d['saleCount']).toInt();
     return Container(
       padding: const EdgeInsets.fromLTRB(20, 18, 20, 16),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: [Color(0xFF174B82), Color(0xFF2F73B9), Color(0xFF568ED0)],
-        ),
-        borderRadius: BorderRadius.circular(22),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x33286EB2),
-            blurRadius: 22,
-            offset: Offset(0, 9),
-          ),
-        ],
+        color: C.forest,
+        borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
-            'Today at a glance',
-            style: TextStyle(color: Colors.white70),
+          Row(
+            children: [
+              const Expanded(
+                child: Text(
+                  'Sales today',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              if (change != null)
+                DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .12),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    child: Text(
+                      '${change >= 0 ? '+' : '−'}${change.abs()}% vs last period',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
           ),
-          const SizedBox(height: 5),
+          const SizedBox(height: 8),
           Text(
             kes(numberValue(d['sales'])),
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w800,
-              fontSize: 30,
-              letterSpacing: -.8,
+              fontSize: 32,
+              letterSpacing: -.7,
             ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              Text(
-                '$saleCount sales',
-                style: const TextStyle(color: Colors.white70),
-              ),
-              const Spacer(),
-              if (change != null)
-                Text(
-                  '${change >= 0 ? '↑' : '↓'} ${change.abs()}% vs previous period',
-                  style: const TextStyle(color: Colors.white),
-                ),
-            ],
+          const SizedBox(height: 6),
+          Text(
+            '$saleCount ${saleCount == 1 ? 'sale' : 'sales'} recorded',
+            style: const TextStyle(color: Colors.white70),
           ),
         ],
       ),
@@ -810,7 +819,16 @@ class _BoardLoading extends StatelessWidget {
         ),
       ),
       const SizedBox(height: 16),
-      const Center(child: CircularProgressIndicator()),
+      for (var index = 0; index < 3; index++) ...[
+        Container(
+          height: 68,
+          decoration: BoxDecoration(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(12),
+          ),
+        ),
+        const SizedBox(height: 10),
+      ],
     ],
   );
 }

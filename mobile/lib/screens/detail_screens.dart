@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' show FontFeature;
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +14,7 @@ import '../core/api.dart';
 import '../core/storage/cart_store.dart';
 import '../core/storage/offline_store.dart';
 import '../core/theme.dart';
+import '../core/widgets/app_states.dart';
 import '../app/theme_provider.dart';
 import '../features/sales/data/receipt_service.dart';
 
@@ -391,7 +393,7 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Sales history')),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading records…')
         : RefreshIndicator(
             onRefresh: load,
             child: rows.isEmpty
@@ -813,20 +815,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
           ),
         Expanded(
           child: loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const LoadingState(label: 'Loading customers…')
               : loadError != null
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(loadError!, textAlign: TextAlign.center),
-                      TextButton(
-                        onPressed: load,
-                        child: const Text('Try again'),
-                      ),
-                    ],
-                  ),
-                )
+              ? ErrorState(message: loadError!, onRetry: load)
               : RefreshIndicator(
                   onRefresh: load,
                   child: rows.isEmpty
@@ -853,8 +844,14 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                 .where((sale) => sale['customerId'] == c['id'])
                                 .firstOrNull;
                             return ListTile(
-                              leading: const CircleAvatar(
-                                child: Icon(Icons.person_outline),
+                              leading: CircleAvatar(
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.primaryContainer,
+                                foregroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.onPrimaryContainer,
+                                child: const Icon(Icons.person_outline),
                               ),
                               title: Text(
                                 c['name'] ?? '',
@@ -868,14 +865,46 @@ class _CustomersScreenState extends State<CustomersScreen> {
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    kes(balance),
-                                    style: TextStyle(
-                                      color: balance > 0 ? C.warn : C.ok,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        kes(balance),
+                                        style: TextStyle(
+                                          color: balance > 0 ? C.warn : C.ok,
+                                          fontWeight: FontWeight.w800,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            balance > 0
+                                                ? Icons.credit_score_outlined
+                                                : Icons.check_circle_outline,
+                                            size: 14,
+                                            color: balance > 0 ? C.warn : C.ok,
+                                          ),
+                                          const SizedBox(width: 3),
+                                          Text(
+                                            balance > 0 ? 'On credit' : 'Clear',
+                                            style: TextStyle(
+                                              color: balance > 0 ? C.warn : C.ok,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
                                   ),
                                   PopupMenuButton<String>(
+                                    tooltip: 'Customer actions',
                                     onSelected: (value) {
                                       if (value == 'payment') {
                                         pay(c);
@@ -1063,7 +1092,7 @@ class _CustomerDetailScreenState extends State<CustomerDetailScreen> {
         );
       }
       if (!snapshot.hasData) {
-        return const Center(child: CircularProgressIndicator());
+        return const LoadingState(label: 'Loading customer…');
       }
       final customer = snapshot.data!;
       final sales = customer['sales'] as List? ?? [];
@@ -1325,7 +1354,7 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
       label: const Text('Add category'),
     ),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading records…')
         : RefreshIndicator(
             onRefresh: load,
             child: ListView.separated(
@@ -1586,7 +1615,7 @@ class _StaffScreenState extends State<StaffScreen> {
           )
         : null,
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading records…')
         : RefreshIndicator(
             onRefresh: load,
             child: ListView.separated(
@@ -1819,7 +1848,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         ],
       ),
       body: loading
-          ? const Center(child: CircularProgressIndicator())
+          ? const LoadingState(label: 'Loading records…')
           : RefreshIndicator(
               onRefresh: load,
               child: ListView(
@@ -1916,10 +1945,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             C.emerald,
                           ),
                           (
-                            'Transactions',
-                            '${sales['count'] ?? 0}',
-                            Icons.receipt_long_outlined,
-                            const Color(0xFF4F46E5),
+'Transactions',
+            '${sales['count'] ?? 0}',
+            Icons.receipt_long_outlined,
+            C.forest,
                           ),
                           (
                             'Payments received',
@@ -1958,10 +1987,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             C.emerald,
                           ),
                           (
-                            'Potential margin',
-                            kes(numberValue(stock['potentialProfit'])),
-                            Icons.show_chart_rounded,
-                            const Color(0xFF7C3AED),
+'Potential margin',
+            kes(numberValue(stock['potentialProfit'])),
+            Icons.show_chart_rounded,
+            C.amber,
                           ),
                         ],
                       ];
@@ -2556,7 +2585,7 @@ class _BusinessSettingsScreenState
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Business settings')),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading records…')
         : ListView(
             padding: const EdgeInsets.all(18),
             children: [
@@ -2822,7 +2851,7 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
       label: const Text('Start count'),
     ),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading records…')
         : RefreshIndicator(
             onRefresh: load,
             child: ListView.separated(
@@ -3054,7 +3083,7 @@ class _CountDetailScreenState extends State<CountDetailScreen> {
       ],
     ),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading records…')
         : ListView.separated(
             itemCount:
                 (data['items'] as List? ?? []).length + (showingCache ? 1 : 0),

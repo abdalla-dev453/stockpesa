@@ -450,7 +450,7 @@ class _StockScreenState extends ConsumerState<StockScreen>
     children: [
       if (showingCache || queuedOperations.isNotEmpty) _offlineNotice(context),
       Material(
-        color: Colors.white,
+        color: Theme.of(context).colorScheme.surface,
         child: TabBar(
           controller: tabs,
           tabs: const [
@@ -476,11 +476,45 @@ class _StockScreenState extends ConsumerState<StockScreen>
                       itemBuilder: (context, i) {
                         final p = Map<String, dynamic>.from(products[i] as Map);
                         final quantity = numberValue(p['quantity']);
+                        final minimum = numberValue(p['minStock']);
                         final state = p['status'] ?? '';
+                        final outOfStock = quantity <= 0;
+                        final lowStock = !outOfStock &&
+                            minimum > 0 &&
+                            quantity <= minimum;
+                        final levelColor = outOfStock
+                            ? Theme.of(context).colorScheme.error
+                            : lowStock
+                            ? C.warn
+                            : C.ok;
+                        final levelLabel = outOfStock
+                            ? 'Out of stock'
+                            : lowStock
+                            ? 'Low stock'
+                            : 'In stock';
                         return Card(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 5),
                             child: ListTile(
+                              leading: Semantics(
+                                label: levelLabel,
+                                child: Container(
+                                  width: 42,
+                                  height: 42,
+                                  decoration: BoxDecoration(
+                                    color: levelColor.withValues(alpha: .12),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Icon(
+                                    outOfStock
+                                        ? Icons.remove_circle_outline
+                                        : lowStock
+                                        ? Icons.warning_amber_rounded
+                                        : Icons.inventory_2_outlined,
+                                    color: levelColor,
+                                  ),
+                                ),
+                              ),
                               title: Text(
                                 p['name'] ?? '',
                                 style: const TextStyle(
@@ -488,7 +522,11 @@ class _StockScreenState extends ConsumerState<StockScreen>
                                 ),
                               ),
                               subtitle: Text(
-                                '$quantity ${p['unit'] ?? ''}  •  $state',
+                                '$quantity ${p['unit'] ?? ''} · $levelLabel${state.toString().isEmpty ? '' : ' · $state'}',
+                                style: TextStyle(
+                                  color: levelColor,
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               trailing: PopupMenuButton<String>(
                                 onSelected: (v) =>

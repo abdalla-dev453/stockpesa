@@ -3,18 +3,39 @@ import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 class C {
-  static const emerald = Color(0xFF2868B2),
-      forest = Color(0xFF174B82),
-      amber = Color(0xFFF5A524),
-      buttonOrange = Color(0xFFB45309),
-      coral = Color(0xFFFF7043),
-      bg = Color(0xFFF4F7FB),
-      ink = Color(0xFF172033),
-      muted = Color(0xFF69758A),
-      border = Color(0xFFE1E7F0),
-      ok = Color(0xFF16A34A),
-      warn = Color(0xFFF59E0B),
-      danger = Color(0xFFDC2626);
+  static const emerald = Color(0xFF176B4D),
+      forest = Color(0xFF104B37),
+      amber = Color(0xFFE5A52E),
+      buttonOrange = Color(0xFF8B5B12),
+      coral = Color(0xFFB24D3D),
+      bg = Color(0xFFF5F6F1),
+      ink = Color(0xFF1D2923),
+      muted = Color(0xFF59675F),
+      border = Color(0xFFD9E0D9),
+      ok = Color(0xFF26704A),
+      warn = Color(0xFF8B5B12),
+      danger = Color(0xFFB42318);
+}
+
+class StockPesaSpace {
+  static const x1 = 4.0;
+  static const x2 = 8.0;
+  static const x3 = 12.0;
+  static const x4 = 16.0;
+  static const x6 = 24.0;
+  static const x8 = 32.0;
+}
+
+class StockPesaShape {
+  static const small = 8.0;
+  static const medium = 12.0;
+  static const large = 16.0;
+}
+
+class StockPesaMotion {
+  static const quick = Duration(milliseconds: 160);
+  static const standard = Duration(milliseconds: 220);
+  static const curve = Curves.easeOutCubic;
 }
 
 String kes(num v) => 'KES ${NumberFormat('#,##0.00').format(v)}';
@@ -39,69 +60,78 @@ String formatBusinessDate(Object? value) {
 
 num numberValue(Object? value) =>
     value is num ? value : num.tryParse(value?.toString() ?? '') ?? 0;
-ThemeData stockPesaTheme({bool dark = false}) => ThemeData(
-  useMaterial3: true,
-  brightness: dark ? Brightness.dark : Brightness.light,
-  colorScheme: ColorScheme.fromSeed(
+ThemeData stockPesaTheme({bool dark = false}) {
+  final surface = dark ? const Color(0xFF1C2922) : const Color(0xFFFFFFFF);
+  final background = dark ? const Color(0xFF121A15) : C.bg;
+  final border = dark ? const Color(0xFF35443A) : C.border;
+  final foreground = dark ? const Color(0xFFF0F4EF) : C.ink;
+  final muted = dark ? const Color(0xFFBAC6BD) : C.muted;
+  final scheme = ColorScheme.fromSeed(
     seedColor: C.emerald,
     brightness: dark ? Brightness.dark : Brightness.light,
-    primary: C.emerald,
+    primary: dark ? const Color(0xFF65C49A) : C.emerald,
+    onPrimary: dark ? const Color(0xFF092A1B) : Colors.white,
     secondary: C.amber,
+    onSecondary: C.ink,
     tertiary: C.coral,
-    surface: dark ? const Color(0xFF14211B) : Colors.white,
-  ),
-  scaffoldBackgroundColor: dark ? const Color(0xFF0D1712) : C.bg,
+    error: dark ? const Color(0xFFFF8A80) : C.danger,
+    surface: surface,
+  );
+  return ThemeData(
+  useMaterial3: true,
+  brightness: dark ? Brightness.dark : Brightness.light,
+  colorScheme: scheme,
+  scaffoldBackgroundColor: background,
+  progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
   textTheme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light)
       .textTheme
       .apply(
         fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
-        bodyColor: dark ? const Color(0xFFE7EFEA) : C.ink,
-        displayColor: dark ? const Color(0xFFE7EFEA) : C.ink,
+        bodyColor: foreground,
+        displayColor: foreground,
       ),
   inputDecorationTheme: InputDecorationTheme(
-    labelStyle: TextStyle(color: dark ? const Color(0xFFB9C6BF) : C.muted),
-    hintStyle: TextStyle(color: dark ? const Color(0xFF8FA098) : C.muted),
-    floatingLabelStyle: TextStyle(
-      color: dark ? const Color(0xFFB9C6BF) : C.muted,
-    ),
+    labelStyle: TextStyle(color: muted),
+    hintStyle: TextStyle(color: muted),
+    floatingLabelStyle: TextStyle(color: scheme.primary),
     filled: true,
-    fillColor: dark ? const Color(0xFF1B2A23) : Colors.white,
+    fillColor: surface,
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: C.border),
+      borderRadius: BorderRadius.circular(StockPesaShape.medium),
+      borderSide: BorderSide(color: border),
     ),
     enabledBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: BorderSide(color: C.border),
+      borderRadius: BorderRadius.circular(StockPesaShape.medium),
+      borderSide: BorderSide(color: border),
     ),
     focusedBorder: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: C.emerald, width: 1.6),
+      borderRadius: BorderRadius.circular(StockPesaShape.medium),
+      borderSide: BorderSide(color: scheme.primary, width: 1.6),
     ),
   ),
   dropdownMenuTheme: DropdownMenuThemeData(
-    textStyle: TextStyle(color: dark ? const Color(0xFFE7EFEA) : C.ink),
+    textStyle: TextStyle(color: foreground),
   ),
   dialogTheme: DialogThemeData(
-    backgroundColor: dark ? const Color(0xFF14211B) : Colors.white,
+    backgroundColor: surface,
     titleTextStyle: TextStyle(
-      color: dark ? const Color(0xFFE7EFEA) : C.ink,
+      color: foreground,
       fontSize: 18,
       fontWeight: FontWeight.w800,
     ),
     contentTextStyle: TextStyle(
-      color: dark ? const Color(0xFFE7EFEA) : C.ink,
+      color: foreground,
       fontSize: 14,
     ),
   ),
   bottomSheetTheme: const BottomSheetThemeData(backgroundColor: null),
   cardTheme: CardThemeData(
-    color: dark ? const Color(0xFF14211B) : Colors.white,
+    color: surface,
     elevation: 0,
     shadowColor: Colors.black12,
     shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(18),
-      side: BorderSide(color: dark ? const Color(0xFF26382F) : C.border),
+      borderRadius: BorderRadius.circular(StockPesaShape.large),
+      side: BorderSide(color: border),
     ),
   ),
   filledButtonTheme: FilledButtonThemeData(
@@ -109,7 +139,9 @@ ThemeData stockPesaTheme({bool dark = false}) => ThemeData(
       backgroundColor: C.amber,
       foregroundColor: C.ink,
       minimumSize: const Size.fromHeight(52),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(StockPesaShape.medium),
+      ),
     ),
   ),
   elevatedButtonTheme: ElevatedButtonThemeData(
@@ -120,15 +152,15 @@ ThemeData stockPesaTheme({bool dark = false}) => ThemeData(
   ),
   outlinedButtonTheme: OutlinedButtonThemeData(
     style: OutlinedButton.styleFrom(
-      foregroundColor: C.buttonOrange,
-      side: const BorderSide(color: C.buttonOrange),
+      foregroundColor: scheme.primary,
+      side: BorderSide(color: scheme.primary),
     ),
   ),
   textButtonTheme: TextButtonThemeData(
-    style: TextButton.styleFrom(foregroundColor: C.buttonOrange),
+    style: TextButton.styleFrom(foregroundColor: scheme.primary),
   ),
   iconButtonTheme: IconButtonThemeData(
-    style: IconButton.styleFrom(foregroundColor: C.buttonOrange),
+    style: IconButton.styleFrom(foregroundColor: scheme.primary),
   ),
   floatingActionButtonTheme: const FloatingActionButtonThemeData(
     backgroundColor: C.amber,
@@ -147,18 +179,19 @@ ThemeData stockPesaTheme({bool dark = false}) => ThemeData(
     elevation: 0,
     scrolledUnderElevation: 0,
     centerTitle: false,
-    backgroundColor: dark ? const Color(0xFF0D1712) : Colors.white,
-    foregroundColor: dark ? const Color(0xFFE7EFEA) : C.ink,
+    backgroundColor: background,
+    foregroundColor: foreground,
     surfaceTintColor: Colors.transparent,
     shape: Border(
-      bottom: BorderSide(color: dark ? const Color(0xFF26382F) : C.border),
+      bottom: BorderSide(color: border),
     ),
   ),
   navigationBarTheme: NavigationBarThemeData(
     height: 72,
     elevation: 0,
-    backgroundColor: dark ? const Color(0xFF14211B) : Colors.white,
-    indicatorColor: dark ? const Color(0xFF2B4E72) : const Color(0xFFE8F0FA),
+    backgroundColor: surface,
+    indicatorColor: dark ? const Color(0xFF294638) : const Color(0xFFDCECE2),
     surfaceTintColor: Colors.transparent,
   ),
-);
+  );
+}

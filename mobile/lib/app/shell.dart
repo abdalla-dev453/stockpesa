@@ -293,27 +293,7 @@ class _StockPesaShellState extends ConsumerState<StockPesaShell> {
             ),
       body: Column(
         children: [
-          if (!online)
-            Container(
-              width: double.infinity,
-              color: const Color(0xFFFFF0CC),
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
-              child: const Row(
-                children: [
-                  Icon(Icons.cloud_off_outlined, size: 18),
-                  SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      'Offline · Only cash sales can be saved on this device. Other payment types need internet.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
+          if (!online) _OfflineBanner(),
           Expanded(
             child: Row(
               children: [
@@ -710,23 +690,23 @@ class _OfflineBanner extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     return Container(
       width: double.infinity,
-      color: colors.errorContainer,
+      color: colors.surfaceContainerHighest,
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
       child: Row(
         children: [
-          Icon(
+          const Icon(
             Icons.cloud_off_outlined,
             size: 18,
-            color: colors.onErrorContainer,
+            color: C.warn,
           ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
               'Offline · Only cash sales can be saved on this device. Other payment types need internet.',
               style: TextStyle(
-                fontSize: 12,
+                fontSize: 14,
                 fontWeight: FontWeight.w600,
-                color: colors.onErrorContainer,
+                color: colors.onSurface,
               ),
             ),
           ),
