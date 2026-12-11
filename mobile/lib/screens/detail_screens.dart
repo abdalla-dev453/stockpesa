@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:math';
 import 'dart:typed_data';
+import 'dart:ui' show FontFeature;
 import 'package:dio/dio.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
@@ -13,6 +14,7 @@ import '../core/api.dart';
 import '../core/storage/cart_store.dart';
 import '../core/storage/offline_store.dart';
 import '../core/theme.dart';
+import '../core/widgets/app_states.dart';
 import '../app/theme_provider.dart';
 import '../features/sales/data/receipt_service.dart';
 
@@ -813,20 +815,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
           ),
         Expanded(
           child: loading
-              ? const Center(child: CircularProgressIndicator())
+              ? const LoadingState(label: 'Loading customers…')
               : loadError != null
-              ? Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(loadError!, textAlign: TextAlign.center),
-                      TextButton(
-                        onPressed: load,
-                        child: const Text('Try again'),
-                      ),
-                    ],
-                  ),
-                )
+              ? ErrorState(message: loadError!, onRetry: load)
               : RefreshIndicator(
                   onRefresh: load,
                   child: rows.isEmpty
@@ -853,8 +844,14 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                 .where((sale) => sale['customerId'] == c['id'])
                                 .firstOrNull;
                             return ListTile(
-                              leading: const CircleAvatar(
-                                child: Icon(Icons.person_outline),
+                              leading: CircleAvatar(
+                                backgroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.primaryContainer,
+                                foregroundColor: Theme.of(
+                                  context,
+                                ).colorScheme.onPrimaryContainer,
+                                child: const Icon(Icons.person_outline),
                               ),
                               title: Text(
                                 c['name'] ?? '',
@@ -868,14 +865,46 @@ class _CustomersScreenState extends State<CustomersScreen> {
                               trailing: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Text(
-                                    kes(balance),
-                                    style: TextStyle(
-                                      color: balance > 0 ? C.warn : C.ok,
-                                      fontWeight: FontWeight.w700,
-                                    ),
+                                  Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment: CrossAxisAlignment.end,
+                                    children: [
+                                      Text(
+                                        kes(balance),
+                                        style: TextStyle(
+                                          color: balance > 0 ? C.warn : C.ok,
+                                          fontWeight: FontWeight.w800,
+                                          fontFeatures: const [
+                                            FontFeature.tabularFigures(),
+                                          ],
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Row(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          Icon(
+                                            balance > 0
+                                                ? Icons.credit_score_outlined
+                                                : Icons.check_circle_outline,
+                                            size: 14,
+                                            color: balance > 0 ? C.warn : C.ok,
+                                          ),
+                                          const SizedBox(width: 3),
+                                          Text(
+                                            balance > 0 ? 'On credit' : 'Clear',
+                                            style: TextStyle(
+                                              color: balance > 0 ? C.warn : C.ok,
+                                              fontSize: 14,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
                                   ),
                                   PopupMenuButton<String>(
+                                    tooltip: 'Customer actions',
                                     onSelected: (value) {
                                       if (value == 'payment') {
                                         pay(c);
