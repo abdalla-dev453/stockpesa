@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
+import '../core/widgets/app_states.dart';
 import '../features/insights/data/insights_repository.dart';
 
 class MoreScreen extends StatelessWidget {
@@ -119,18 +120,25 @@ class MoreScreen extends StatelessWidget {
     String subtitle,
     IconData icon,
     String route,
-  ) => Card(
-    margin: const EdgeInsets.only(bottom: 8),
-    child: ListTile(
-      leading: CircleAvatar(
-        backgroundColor: C.emerald.withValues(alpha: .1),
-        child: Icon(icon, color: C.emerald),
+  ) => Column(
+    children: [
+      ListTile(
+        minVerticalPadding: 12,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(StockPesaShape.medium),
+        ),
+        leading: CircleAvatar(
+          backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+          foregroundColor: Theme.of(context).colorScheme.onPrimaryContainer,
+          child: Icon(icon),
+        ),
+        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right),
+        onTap: () => context.go(route),
       ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_right),
-      onTap: () => context.go(route),
-    ),
+      const Divider(height: 1, indent: 64, endIndent: 12),
+    ],
   );
 }
 
@@ -186,7 +194,7 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
       ],
     ),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading alerts…')
         : RefreshIndicator(
             onRefresh: load,
             child: Column(

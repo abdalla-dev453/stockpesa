@@ -2,7 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
+import '../core/theme.dart';
 import '../core/notifications/push_notifications.dart';
+import '../core/widgets/app_states.dart';
 
 class NotificationPreferencesScreen extends StatefulWidget {
   const NotificationPreferencesScreen({super.key});
@@ -105,7 +107,7 @@ class _NotificationPreferencesScreenState
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(title: const Text('Notifications')),
     body: loading
-        ? const Center(child: CircularProgressIndicator())
+        ? const LoadingState(label: 'Loading notification preferences…')
         : ListView(
             children: [
               if (saving) const LinearProgressIndicator(minHeight: 2),
@@ -206,11 +208,11 @@ class _NotificationPreferencesScreenState
                 'Product updates',
                 'Optional StockPesa news and offers. Off until you enable it.',
               ),
-              const Padding(
-                padding: EdgeInsets.all(16),
+              Padding(
+                padding: const EdgeInsets.all(16),
                 child: Text(
                   'Push delivery requires notifications to be enabled on this device.',
-                  style: TextStyle(color: Colors.black54),
+                  style: TextStyle(color: mutedOn(context)),
                 ),
               ),
             ],

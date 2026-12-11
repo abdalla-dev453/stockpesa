@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
 import '../core/theme.dart';
+import '../core/widgets/app_states.dart';
 import '../features/sales/data/receipt_service.dart';
 
 class ReceiptPreviewScreen extends StatefulWidget {
@@ -63,7 +64,7 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
           );
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const LoadingState(label: 'Preparing receipt…');
         }
         final value = snapshot.data!;
         final sale = value.sale;
@@ -72,8 +73,12 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
             value.snapshot['payments'] as List? ??
             sale['payments'] as List? ??
             [];
-        return ListView(
-          padding: const EdgeInsets.all(16),
+        return Align(
+          alignment: Alignment.topCenter,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 680),
+            child: ListView(
+              padding: const EdgeInsets.all(16),
           children: [
             Card(
               child: Padding(
@@ -202,7 +207,9 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
                 padding: EdgeInsets.all(12),
                 child: Center(child: CircularProgressIndicator()),
               ),
-          ],
+              ],
+            ),
+          ),
         );
       },
     ),

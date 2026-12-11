@@ -1625,10 +1625,19 @@ class _StaffScreenState extends State<StaffScreen> {
               itemBuilder: (_, i) {
                 final u = rows[i] as Map;
                 return ListTile(
-                  leading: const CircleAvatar(
-                    child: Icon(Icons.badge_outlined),
+                  leading: CircleAvatar(
+                    backgroundColor: Theme.of(
+                      context,
+                    ).colorScheme.primaryContainer,
+                    foregroundColor: Theme.of(
+                      context,
+                    ).colorScheme.onPrimaryContainer,
+                    child: const Icon(Icons.badge_outlined),
                   ),
-                  title: Text(u['fullName'] ?? ''),
+                  title: Text(
+                    u['fullName'] ?? '',
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
                   subtitle: Text('${u['email']} · ${u['phone']}'),
                   trailing: isOwner
                       ? PopupMenuButton<String>(
@@ -1647,9 +1656,10 @@ class _StaffScreenState extends State<StaffScreen> {
                         )
                       : Text(
                           u['role'] ?? '',
-                          style: const TextStyle(
+                          style: TextStyle(
+                            color: Theme.of(context).colorScheme.primary,
                             fontWeight: FontWeight.w700,
-                            fontSize: 11,
+                            fontSize: 14,
                           ),
                         ),
                 );

@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/widgets/product_image.dart';
+import '../core/widgets/app_states.dart';
 import '../features/products/data/products_repository.dart';
 import '../features/products/widgets/product_card.dart'
     show stockStatusOf, stockStatusColor, stockStatusLabel;
@@ -128,7 +129,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           );
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const LoadingState(label: 'Loading product details…');
         }
         final product = Map<String, dynamic>.from(snapshot.data![0] as Map);
         final images = (snapshot.data![1] as List)
