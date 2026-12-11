@@ -521,6 +521,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ],
   );
 
+  Widget _animatedMoney(double value, {required TextStyle style}) {
+    final text = kes(value);
+    if (MediaQuery.of(context).disableAnimations) {
+      return Text(text, style: style);
+    }
+    return TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0, end: value),
+      duration: const Duration(milliseconds: 720),
+      curve: StockPesaMotion.curve,
+      builder: (_, current, _) => Text(kes(current), style: style),
+    );
+  }
+
   Widget _sales(Map<String, dynamic> d) {
     final change = d['changePercent'] == null
         ? null
@@ -570,8 +583,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
-            kes(numberValue(d['sales'])),
+          _animatedMoney(
+            numberValue(d['sales']).toDouble(),
             style: const TextStyle(
               color: Colors.white,
               fontWeight: FontWeight.w800,

@@ -517,6 +517,10 @@ class _SaleSuccessPageState extends State<SaleSuccessPage> {
       );
       _pollError = null;
       if (status['status'] != payment?['status']) {
+        if (const {'SUCCESS', 'SUCCEEDED', 'COMPLETED', 'CONFIRMED', 'PAID'}
+            .contains(status['status']?.toString().toUpperCase())) {
+          await HapticFeedback.mediumImpact();
+        }
         await _refreshSale(silent: true);
       } else if (mounted) {
         setState(() {});

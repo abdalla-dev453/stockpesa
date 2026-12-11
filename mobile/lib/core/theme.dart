@@ -39,6 +39,37 @@ class StockPesaMotion {
   static const curve = Curves.easeOutCubic;
 }
 
+Duration motionDuration(BuildContext context, Duration duration) =>
+    MediaQuery.of(context).disableAnimations ? Duration.zero : duration;
+
+class _StockPesaSharedAxisTransition extends PageTransitionsBuilder {
+  const _StockPesaSharedAxisTransition();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) {
+    if (MediaQuery.of(context).disableAnimations) return child;
+    final curved = CurvedAnimation(
+      parent: animation,
+      curve: StockPesaMotion.curve,
+      reverseCurve: Curves.easeInCubic,
+    );
+    final offset = Tween<Offset>(
+      begin: const Offset(.04, 0),
+      end: Offset.zero,
+    ).animate(curved);
+    return FadeTransition(
+      opacity: curved,
+      child: SlideTransition(position: offset, child: child),
+    );
+  }
+}
+
 String kes(num v) => 'KES ${NumberFormat('#,##0.00').format(v)}';
 
 /// Theme-aware text colours: C.ink is near-black and invisible on dark
@@ -116,6 +147,16 @@ ThemeData stockPesaTheme({bool dark = false}) {
   brightness: dark ? Brightness.dark : Brightness.light,
   colorScheme: scheme,
   scaffoldBackgroundColor: background,
+  pageTransitionsTheme: const PageTransitionsTheme(
+    builders: {
+      TargetPlatform.android: _StockPesaSharedAxisTransition(),
+      TargetPlatform.iOS: _StockPesaSharedAxisTransition(),
+      TargetPlatform.linux: _StockPesaSharedAxisTransition(),
+      TargetPlatform.macOS: _StockPesaSharedAxisTransition(),
+      TargetPlatform.windows: _StockPesaSharedAxisTransition(),
+      TargetPlatform.fuchsia: _StockPesaSharedAxisTransition(),
+    },
+  ),
   progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
   fontFamily: 'Geist',
   textTheme: _stockPesaTextTheme(
