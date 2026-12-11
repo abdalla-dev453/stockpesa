@@ -56,9 +56,10 @@ class ProductImage extends StatelessWidget {
                 placeholder: (_, _) => const _Placeholder(),
                 errorWidget: (_, _, _) => const _Error(),
               );
-        return borderRadius == null
+        final radius = borderRadius;
+        return radius == null
             ? child
-            : ClipRRect(borderRadius: borderRadius, child: child);
+            : ClipRRect(borderRadius: radius, child: child);
       },
     );
   }
