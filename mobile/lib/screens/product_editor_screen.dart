@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/widgets/product_image.dart';
+import '../core/widgets/app_states.dart';
 import '../features/products/data/products_repository.dart';
 
 class ProductEditorScreen extends ConsumerStatefulWidget {
@@ -228,7 +229,7 @@ class _ProductEditorScreenState extends ConsumerState<ProductEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    if (loading) return const Center(child: CircularProgressIndicator());
+    if (loading) return const LoadingState(label: 'Loading product editor…');
     return Form(
       key: form,
       child: ListView(

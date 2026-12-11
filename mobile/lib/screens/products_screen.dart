@@ -1069,11 +1069,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
       ),
       itemCount: products.length + (loadingMore ? 1 : 0),
       itemBuilder: (context, i) {
-        if (i == products.length) {
-          return const Center(
-            child: SizedBox(height: 60, child: CircularProgressIndicator()),
-          );
-        }
+        if (i == products.length) return const ProductSkeletonCard();
         final p = products[i];
         return ProductCard(
           key: ValueKey(p['id']?.toString()),
@@ -1179,8 +1175,8 @@ class _ProductsScreenState extends State<ProductsScreen> {
             ),
           Expanded(
             child: loading
-                ? ListView(
-                    children: [
+                  ? ListView(
+                    children: const [
                       ProductSkeletonCard(),
                       ProductSkeletonCard(),
                       ProductSkeletonCard(),

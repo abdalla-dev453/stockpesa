@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 
 import '../core/api.dart';
 import '../core/theme.dart';
+import '../core/widgets/app_states.dart';
 import '../features/auth/presentation/auth_provider.dart';
 import '../screens/auth_screen.dart';
 import '../screens/dashboard_screen.dart';
@@ -516,6 +517,10 @@ class _SaleSuccessPageState extends State<SaleSuccessPage> {
       );
       _pollError = null;
       if (status['status'] != payment?['status']) {
+        if (const {'SUCCESS', 'SUCCEEDED', 'COMPLETED', 'CONFIRMED', 'PAID'}
+            .contains(status['status']?.toString().toUpperCase())) {
+          await HapticFeedback.mediumImpact();
+        }
         await _refreshSale(silent: true);
       } else if (mounted) {
         setState(() {});
@@ -688,7 +693,7 @@ class _SaleSuccessPageState extends State<SaleSuccessPage> {
           return Center(child: Text(apiError(snapshot.error!)));
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const LoadingState(label: 'Confirming sale details…');
         }
         final data = snapshot.data!;
         final payments = data['payments'] as List? ?? [];

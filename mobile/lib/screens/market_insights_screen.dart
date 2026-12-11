@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../core/api.dart';
 import '../core/theme.dart';
+import '../core/widgets/app_states.dart';
 
 class MarketInsightsScreen extends StatefulWidget {
   const MarketInsightsScreen({super.key});
@@ -33,10 +34,13 @@ class _MarketInsightsScreenState extends State<MarketInsightsScreen> {
       future: data,
       builder: (context, snapshot) {
         if (snapshot.hasError) {
-          return Center(child: Text(apiError(snapshot.error!)));
+          return ErrorState(
+            message: apiError(snapshot.error!),
+            onRetry: () => setState(() => data = _load()),
+          );
         }
         if (!snapshot.hasData) {
-          return const Center(child: CircularProgressIndicator());
+          return const LoadingState(label: 'Loading business insights…');
         }
         final d = snapshot.data!;
         final trend = (d['trend'] as List? ?? []).cast<Map>();
@@ -45,8 +49,11 @@ class _MarketInsightsScreenState extends State<MarketInsightsScreen> {
         final running = (d['runningOut'] as List? ?? []).cast<Map>();
         return RefreshIndicator(
           onRefresh: () async => setState(() => data = _load()),
-          child: ListView(
-            padding: const EdgeInsets.all(16),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 900),
+              child: ListView(
+                padding: const EdgeInsets.all(16),
             children: [
               Text(
                 d['source']?.toString() ?? 'Business data',
@@ -68,7 +75,6 @@ class _MarketInsightsScreenState extends State<MarketInsightsScreen> {
                 else
                   for (final row in trend)
                     ListTile(
-                      dense: true,
                       title: Text(
                         formatBusinessDate(row['date']).split(',').first,
                       ),
@@ -125,9 +131,11 @@ class _MarketInsightsScreenState extends State<MarketInsightsScreen> {
                 d['note']?.toString() ?? '',
                 style: Theme.of(
                   context,
-                ).textTheme.bodySmall?.copyWith(color: C.muted),
+                ).textTheme.bodySmall?.copyWith(color: mutedOn(context)),
               ),
-            ],
+                ],
+              ),
+            ),
           ),
         );
       },
@@ -161,7 +169,6 @@ class _MarketInsightsScreenState extends State<MarketInsightsScreen> {
       );
 
   Widget _row(String title, String detail) => ListTile(
-    dense: true,
     contentPadding: EdgeInsets.zero,
     title: Text(title),
     subtitle: Text(detail),

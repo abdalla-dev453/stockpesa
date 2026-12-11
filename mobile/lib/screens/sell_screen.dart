@@ -908,6 +908,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
             as Map,
       );
       await _add(product);
+      if (mounted) await HapticFeedback.selectionClick();
     } catch (error) {
       final cached = _products
           .where((product) => product['barcode']?.toString() == code)
@@ -917,7 +918,9 @@ class _SellScreenState extends ConsumerState<SellScreen> {
           'Using the saved product record. Stock will be checked when online.',
         );
         await _add(cached);
+        if (mounted) await HapticFeedback.selectionClick();
       } else if (error is DioException && error.response?.statusCode == 404) {
+        await HapticFeedback.vibrate();
         _message('Barcode not found. Add a product with this barcode.');
         if (mounted) {
           context.go('/products/add?barcode=${Uri.encodeComponent(code)}');
@@ -927,6 +930,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
           'This barcode is not in the saved catalog. Reconnect to look it up.',
         );
       } else {
+        await HapticFeedback.vibrate();
         _message(apiError(error));
       }
     }
@@ -1387,6 +1391,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                 data: {'phone': _mpesaPhone.text.trim()},
               );
             } catch (error) {
+              await HapticFeedback.vibrate();
               await _store.clearActive();
               if (!mounted) return;
               context.go(
@@ -1432,6 +1437,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
           _message('Sale was not saved offline: ${apiError(storageError)}');
         }
       } else {
+        await HapticFeedback.vibrate();
         _message(apiError(error));
       }
       // The request key and cart stay saved so a manual retry cannot duplicate a sale.
@@ -2015,13 +2021,17 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                   const Icon(Icons.shopping_basket_outlined),
                   const SizedBox(width: 10),
                   Expanded(
-                    child: Text(
-                      _cart.isEmpty
-                          ? 'Cart is empty · Add products to begin'
-                          : '${_cart.length} ${_cart.length == 1 ? 'product' : 'products'} · Tap to review cart',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontWeight: FontWeight.w700),
+                    child: AnimatedSwitcher(
+                      duration: motionDuration(context, StockPesaMotion.quick),
+                      child: Text(
+                        _cart.isEmpty
+                            ? 'Cart is empty · Add products to begin'
+                            : '${_cart.length} ${_cart.length == 1 ? 'product' : 'products'} · Tap to review cart',
+                        key: ValueKey('${_cart.length}:${_total.toStringAsFixed(2)}'),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                   Text(
@@ -2103,8 +2113,45 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                   children: [
-                    for (final item in _cart.values)
-                      _cartItemCard(item, setSheetState),
+                    AnimatedSwitcher(
+                      duration: motionDuration(
+                        context,
+                        StockPesaMotion.standard,
+                      ),
+                      transitionBuilder: (child, animation) => SizeTransition(
+                        sizeFactor: animation,
+                        axisAlignment: -1,
+                        child: FadeTransition(opacity: animation, child: child),
+                      ),
+                      child: Column(
+                        key: ValueKey(_cart.keys.join('|')),
+                        children: [
+                          for (final item in _cart.values)
+                            Dismissible(
+                              key: ValueKey('cart-${item['id']}'),
+                              direction: DismissDirection.endToStart,
+                              background: Container(
+                                margin: const EdgeInsets.only(bottom: 8),
+                                padding: const EdgeInsets.only(right: 18),
+                                alignment: Alignment.centerRight,
+                                decoration: BoxDecoration(
+                                  color: C.danger,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.delete_outline,
+                                  color: Colors.white,
+                                ),
+                              ),
+                              onDismissed: (_) async {
+                                await _setQuantity(item, 0);
+                                if (sheetContext.mounted) setSheetState(() {});
+                              },
+                              child: _cartItemCard(item, setSheetState),
+                            ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 8),
                     _discountEditor(setSheetState),
                     const SizedBox(height: 8),
@@ -2194,9 +2241,13 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                     ],
                   ),
                 ),
-                Text(
-                  kes(lineTotal),
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                AnimatedSwitcher(
+                  duration: motionDuration(context, StockPesaMotion.quick),
+                  child: Text(
+                    kes(lineTotal),
+                    key: ValueKey(lineTotal),
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
                 ),
                 IconButton(
                   tooltip: 'Remove item',

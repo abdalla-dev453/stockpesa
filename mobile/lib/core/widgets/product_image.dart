@@ -30,28 +30,37 @@ class ProductImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final dpr = MediaQuery.of(context).devicePixelRatio;
-    final radius = borderRadius;
-    // Responsive cache sizing: render at display size × DPR, with sensible
-    // defaults when width/height are not specified.
-    final cacheW = (width ?? 400) * dpr;
-    final cacheH = (height ?? 500) * dpr;
-    final child = url == null
-        ? const _Placeholder()
-        : CachedNetworkImage(
-            imageUrl: url!,
-            fit: fit,
-            width: width,
-            height: height,
-            cacheKey: url,
-            memCacheWidth: cacheW.round(),
-            memCacheHeight: cacheH.round(),
-            placeholder: (_, _) => const _Placeholder(),
-            errorWidget: (_, _, _) => const _Error(),
-          );
-    return radius == null
-        ? child
-        : ClipRRect(borderRadius: radius, child: child);
+    final dpr = MediaQuery.devicePixelRatioOf(context);
+    final imageUrl = url;
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final logicalWidth = width ??
+            (constraints.maxWidth.isFinite ? constraints.maxWidth : 400);
+        final logicalHeight = height ??
+            (constraints.maxHeight.isFinite ? constraints.maxHeight : 400);
+        final cacheWidth = (logicalWidth * dpr).round().clamp(1, 1600).toInt();
+        final cacheHeight = (logicalHeight * dpr)
+            .round()
+            .clamp(1, 1600)
+            .toInt();
+        final child = imageUrl == null
+            ? const _Placeholder()
+            : CachedNetworkImage(
+                imageUrl: imageUrl,
+                fit: fit,
+                width: width,
+                height: height,
+                cacheKey: imageUrl,
+                memCacheWidth: cacheWidth,
+                memCacheHeight: cacheHeight,
+                placeholder: (_, _) => const _Placeholder(),
+                errorWidget: (_, _, _) => const _Error(),
+              );
+        return borderRadius == null
+            ? child
+            : ClipRRect(borderRadius: borderRadius, child: child);
+      },
+    );
   }
 }
 

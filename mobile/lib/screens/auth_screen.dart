@@ -118,7 +118,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     registering
                         ? 'Create your StockPesa business account.'
                         : 'Sign in to keep your business moving.',
-                    style: const TextStyle(color: C.muted),
+                    style: TextStyle(color: mutedOn(context)),
                   ),
                   const SizedBox(height: 28),
                   if (registering) ...[
@@ -214,7 +214,7 @@ class _AuthScreenState extends State<AuthScreen> {
                                 setState(() => acceptedTerms = value ?? false),
                       title: const Text(
                         'I agree to the terms and privacy policy',
-                        style: TextStyle(fontSize: 13),
+                        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
                       ),
                       controlAffinity: ListTileControlAffinity.leading,
                     ),
