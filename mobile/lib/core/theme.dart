@@ -1,5 +1,6 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:material_ui/material_ui.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 
 class C {
@@ -60,6 +61,39 @@ String formatBusinessDate(Object? value) {
 
 num numberValue(Object? value) =>
     value is num ? value : num.tryParse(value?.toString() ?? '') ?? 0;
+
+TextTheme _stockPesaTextTheme(TextTheme base) {
+  TextStyle? scaled(
+    TextStyle? style,
+    double size,
+    double height, {
+    bool display = false,
+  }) => style?.copyWith(
+    fontSize: size,
+    height: height,
+    fontFamily: display ? 'StockPesaDisplay' : style.fontFamily,
+    fontFeatures: const [FontFeature.tabularFigures()],
+  );
+
+  return TextTheme(
+    displayLarge: scaled(base.displayLarge, 36, 1.12, display: true),
+    displayMedium: scaled(base.displayMedium, 32, 1.15, display: true),
+    displaySmall: scaled(base.displaySmall, 28, 1.18, display: true),
+    headlineLarge: scaled(base.headlineLarge, 26, 1.2, display: true),
+    headlineMedium: scaled(base.headlineMedium, 22, 1.25, display: true),
+    headlineSmall: scaled(base.headlineSmall, 20, 1.3, display: true),
+    titleLarge: scaled(base.titleLarge, 18, 1.35),
+    titleMedium: scaled(base.titleMedium, 16, 1.4),
+    titleSmall: scaled(base.titleSmall, 14, 1.4),
+    bodyLarge: scaled(base.bodyLarge, 16, 1.5),
+    bodyMedium: scaled(base.bodyMedium, 14, 1.5),
+    bodySmall: scaled(base.bodySmall, 14, 1.45),
+    labelLarge: scaled(base.labelLarge, 14, 1.4),
+    labelMedium: scaled(base.labelMedium, 14, 1.4),
+    labelSmall: scaled(base.labelSmall, 14, 1.4),
+  );
+}
+
 ThemeData stockPesaTheme({bool dark = false}) {
   final surface = dark ? const Color(0xFF1C2922) : const Color(0xFFFFFFFF);
   final background = dark ? const Color(0xFF121A15) : C.bg;
@@ -83,13 +117,16 @@ ThemeData stockPesaTheme({bool dark = false}) {
   colorScheme: scheme,
   scaffoldBackgroundColor: background,
   progressIndicatorTheme: ProgressIndicatorThemeData(color: scheme.primary),
-  textTheme: ThemeData(brightness: dark ? Brightness.dark : Brightness.light)
-      .textTheme
-      .apply(
-        fontFamily: GoogleFonts.plusJakartaSans().fontFamily,
-        bodyColor: foreground,
-        displayColor: foreground,
-      ),
+  fontFamily: 'Geist',
+  textTheme: _stockPesaTextTheme(
+    ThemeData(brightness: dark ? Brightness.dark : Brightness.light)
+        .textTheme
+        .apply(
+          fontFamily: 'Geist',
+          bodyColor: foreground,
+          displayColor: foreground,
+        ),
+  ),
   inputDecorationTheme: InputDecorationTheme(
     labelStyle: TextStyle(color: muted),
     hintStyle: TextStyle(color: muted),
