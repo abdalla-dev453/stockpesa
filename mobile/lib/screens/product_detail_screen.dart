@@ -450,8 +450,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                     const SizedBox(height: 12),
                     // Stock
                     Card(
-                      elevation: 1,
-                      shadowColor: Colors.black12,
+                      elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),

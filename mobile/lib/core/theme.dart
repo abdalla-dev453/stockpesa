@@ -205,7 +205,6 @@ ThemeData stockPesaTheme({bool dark = false}) {
   cardTheme: CardThemeData(
     color: surface,
     elevation: 0,
-    shadowColor: Colors.black12,
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(StockPesaShape.large),
       side: BorderSide(color: border),
