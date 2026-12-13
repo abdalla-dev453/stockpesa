@@ -2156,13 +2156,6 @@ class _ReportsScreenState extends State<ReportsScreen> {
       color: Theme.of(context).cardTheme.color,
       borderRadius: BorderRadius.circular(16),
       border: Border.all(color: C.border),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x0D1B2A41),
-          blurRadius: 14,
-          offset: Offset(0, 5),
-        ),
-      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,

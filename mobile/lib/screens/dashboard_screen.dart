@@ -264,13 +264,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         color: Theme.of(context).cardTheme.color,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: C.border),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x0D1B2A41),
-            blurRadius: 18,
-            offset: Offset(0, 7),
-          ),
-        ],
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
