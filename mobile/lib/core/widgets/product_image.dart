@@ -59,7 +59,7 @@ class ProductImage extends StatelessWidget {
         final radius = borderRadius;
         return radius == null
             ? child
-            : ClipRRect(borderRadius: radius, child: child);
+            : ClipRRect(borderRadius: borderRadius!, child: child);
       },
     );
   }

@@ -75,6 +75,18 @@ class MpesaService {
     return createHmac("sha256", secret).update("daraja-callback-url").digest("hex");
   }
 
+  private generateNairobiTimestamp(): string {
+    const now = new Date();
+    const nairobiTime = new Date(now.toLocaleString("en-US", { timeZone: "Africa/Nairobi" }));
+    const year = nairobiTime.getFullYear();
+    const month = String(nairobiTime.getMonth() + 1).padStart(2, "0");
+    const day = String(nairobiTime.getDate()).padStart(2, "0");
+    const hours = String(nairobiTime.getHours()).padStart(2, "0");
+    const minutes = String(nairobiTime.getMinutes()).padStart(2, "0");
+    const seconds = String(nairobiTime.getSeconds()).padStart(2, "0");
+    return `${year}${month}${day}${hours}${minutes}${seconds}`;
+  }
+
   config() {
     const mode = process.env.MPESA_MODE ?? "mock";
     return {
@@ -416,10 +428,7 @@ class MpesaService {
 
     try {
       const sale = payment.sale!;
-      const timestamp = new Date(Date.now() + 3 * 60 * 60 * 1000)
-        .toISOString()
-        .replace(/[-:TZ.]/g, "")
-        .slice(0, 14);
+      const timestamp = this.generateNairobiTimestamp();
       const shortcode = process.env.MPESA_SHORTCODE!;
       const passkey = process.env.MPESA_PASSKEY!;
       const transactionType =
@@ -711,7 +720,7 @@ class MpesaService {
     const payload: MpesaCallbackDto = {
       checkoutRequestId: payment.checkoutRequestId,
       resultCode: 0,
-      receiptNumber: `MOCK-${payment.id.slice(0, 8).toUpperCase()}`,
+      receiptNumber: `MOCK${payment.id.slice(0, 8).toUpperCase()}`,
     };
     return this.callback(payload, this.signature(payload));
   }
