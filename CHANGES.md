@@ -23,3 +23,10 @@
 1. Redis-backed rate limiting for auth and payment callback endpoints (noted in `backend/src/main.ts`).
 2. Whether the bare `/api/v1` path should map to a real route (currently 404).
 3. Receipt number format policy for M-Pesa: strict alphanumeric (chosen for the mock flow) versus allowing hyphens (would also require relaxing the callback validation and `ManualMpesaDto`).
+
+## Phase 3 (remove AI/vibe-coded look, mobile only)
+
+- Removed `BoxShadow` decoration from the dashboard "Needs attention" card and from the detail report metric cards; cards now use flat surfaces with borders from the design tokens.
+- Removed the remaining elevation shadow (`elevation: 1` plus `shadowColor`) from the product detail "Stock" card, and removed the unused `shadowColor` from the theme `cardTheme`.
+- Verified: no emojis in UI strings, no marketing/boilerplate buzzwords, no gradients, neon glows, or glassmorphism anywhere in `mobile/lib`.
+- Icon audit: no clearly decorative icons found; all `Icon(...)` usages are action, navigation, or status indicators.
