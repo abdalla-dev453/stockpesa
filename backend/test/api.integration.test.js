@@ -437,7 +437,7 @@ test('API integration: tenant boundary, stock idempotency, sale, and M-Pesa flow
     const callbackPayload = {
       checkoutRequestId: pendingPayment.checkoutRequestId,
       resultCode: 0,
-      receiptNumber: `MOCK-${pendingPayment.id.slice(0, 8).toUpperCase()}`,
+      receiptNumber: `MOCK${pendingPayment.id.slice(0, 8).toUpperCase()}`,
     };
     const signature = createHmac('sha256', process.env.MPESA_CALLBACK_SECRET)
       .update(`${callbackPayload.checkoutRequestId}.${callbackPayload.resultCode}.${callbackPayload.receiptNumber}`)
@@ -464,7 +464,7 @@ test('API integration: tenant boundary, stock idempotency, sale, and M-Pesa flow
     process.env.MPESA_PASSKEY = 'test-passkey';
     process.env.MPESA_CALLBACK_URL = 'https://callback.example.test';
     let stkRequestNumber = 0;
-    global.fetch = async (url) => {
+    global.fetch = async (url, init) => {
       if (String(url).includes('/oauth/v1/generate')) {
         return new Response(JSON.stringify({ access_token: 'test-access-token', expires_in: '3600' }), { status: 200 });
       }
@@ -475,7 +475,7 @@ test('API integration: tenant boundary, stock idempotency, sale, and M-Pesa flow
           CheckoutRequestID: `ws_CO_test_${stkRequestNumber}`,
         }), { status: 200 });
       }
-      throw new Error(`Unexpected mocked M-Pesa request: ${String(url)}`);
+      return originalFetch(url, init);
     };
     try {
       const darajaSale = await call('/sales', {

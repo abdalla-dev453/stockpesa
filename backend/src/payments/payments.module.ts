@@ -720,7 +720,7 @@ class MpesaService {
     const payload: MpesaCallbackDto = {
       checkoutRequestId: payment.checkoutRequestId,
       resultCode: 0,
-      receiptNumber: `MOCK-${payment.id.slice(0, 8).toUpperCase()}`,
+      receiptNumber: `MOCK${payment.id.slice(0, 8).toUpperCase()}`,
     };
     return this.callback(payload, this.signature(payload));
   }
