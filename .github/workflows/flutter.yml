@@ -33,7 +33,6 @@ jobs:
         with:
           channel: stable
           cache: true
-          cache-dependency-path: mobile/pubspec.lock
 
       - name: Install dependencies
         run: flutter pub get
