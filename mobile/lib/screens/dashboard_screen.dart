@@ -294,7 +294,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
               if (debt > 0)
                 _attentionRow(
                   Icons.account_balance_wallet_outlined,
-                  '${kes(debt)} owed by $debtors customers',
+                  '${kes(debt)} owed by $debtors ${debtors == 1 ? 'customer' : 'customers'}',
                   '/customers',
                 ),
               if (alerts > 0)
