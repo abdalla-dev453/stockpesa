@@ -1,0 +1,8 @@
+# Local `flutter run -d web-server` settings. Run with --dart-define=API=/api/v1
+# so the web client calls the NestJS API through this same-origin proxy (no CORS).
+server:
+  host: 0.0.0.0
+  port: 8080
+  proxy:
+    - target: http://localhost:3000
+      prefix: /api/

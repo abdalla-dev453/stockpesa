@@ -3,6 +3,8 @@
 services:
   api:
     build: ./backend
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     env_file: ./backend/.env.production
     environment:
       NODE_ENV: production

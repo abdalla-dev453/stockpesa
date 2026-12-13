@@ -4,7 +4,7 @@ import 'package:stockpesa/screens/auth_screen.dart';
 import 'package:stockpesa/core/theme.dart';
 
 void main() {
-  test('button themes use the brand color', () {
+  test('button themes use accent colors', () {
     final theme = stockPesaTheme();
 
     expect(

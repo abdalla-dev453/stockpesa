@@ -156,6 +156,7 @@ async function bootstrap() {
 
   // Small per-process guard for credential and provider callback endpoints.
   // Production deployments should also apply a shared gateway rate limit.
+  // Needs human decision: Redis-backed rate limiting not implemented (no Redis in docker-compose.prod.yml).
   const buckets = new Map<string, { start: number; count: number }>();
   const limits: Record<string, { count: number; window: number }> = {
     "POST /auth/login": { count: 10, window: 15 * 60_000 },
@@ -164,6 +165,16 @@ async function bootstrap() {
     "POST /payments/mpesa/callback": { count: 120, window: 60_000 },
     "POST /payments/mpesa/daraja-callback": { count: 120, window: 60_000 },
   };
+  const cleanupInterval = setInterval(() => {
+    const now = Date.now();
+    for (const [bucketKey, value] of buckets) {
+      const limit = limits[bucketKey.split(":").slice(1).join(":")];
+      if (limit && now - value.start >= limit.window) {
+        buckets.delete(bucketKey);
+      }
+    }
+  }, 60_000);
+  cleanupInterval.unref();
   app.use((req, res, next) => {
     const limit = limits[`${req.method} ${req.path}`];
     if (!limit) return next();
@@ -180,9 +191,6 @@ async function bootstrap() {
     if (bucket.count > limit.count) {
       res.setHeader("Retry-After", Math.max(1, Math.ceil((bucket.start + limit.window - now) / 1000)));
       return res.status(429).json({ statusCode: 429, message: "Too many attempts. Please try again later." });
-    }
-    if (buckets.size > 10_000) {
-      for (const [bucketKey, value] of buckets) if (now - value.start >= limit.window) buckets.delete(bucketKey);
     }
     next();
   });
