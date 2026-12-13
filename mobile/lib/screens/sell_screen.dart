@@ -2120,7 +2120,7 @@ class _SellScreenState extends ConsumerState<SellScreen> {
                       ),
                       transitionBuilder: (child, animation) => SizeTransition(
                         sizeFactor: animation,
-                        axisAlignment: -1,
+                        alignment: Alignment(-1.0, 0.0),
                         child: FadeTransition(opacity: animation, child: child),
                       ),
                       child: Column(
