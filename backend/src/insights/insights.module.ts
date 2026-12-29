@@ -8,7 +8,7 @@ class ReportExportAuditDto {
   @IsIn(["business_summary"]) reportType: string;
   @IsOptional() @IsDateString() from?: string;
   @IsOptional() @IsDateString() to?: string;
-  @IsIn(["csv"]) format: string;
+  @IsIn(["csv", "pdf"]) format: string;
   @IsOptional() @IsIn(["mobile_summary_v1"]) schema?: string;
 }
 

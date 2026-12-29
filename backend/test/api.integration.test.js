@@ -79,6 +79,22 @@ test('API integration: tenant boundary, stock idempotency, sale, and M-Pesa flow
   try {
     const ownerA = await register('a');
     const ownerB = await register('b');
+    const pdfExport = await call('/reports/export', {
+      method: 'POST', token: ownerA,
+      body: {
+        reportType: 'business_summary',
+        format: 'pdf',
+        schema: 'mobile_summary_v1',
+        from: '2026-12-01T00:00:00.000Z',
+        to: '2026-12-29T23:59:59.999Z',
+      },
+    });
+    assert.equal(pdfExport.status, 201, JSON.stringify(pdfExport));
+    assert.equal(pdfExport.data.recorded, true);
+    const pdfExportEvent = await app.get(PrismaService).auditLog.findUnique({
+      where: { id: pdfExport.data.id },
+    });
+    assert.equal(pdfExportEvent.meta.format, 'pdf');
     const productA = await call('/products', {
       method: 'POST', token: ownerA,
       body: { name: 'Integration Item A', sku: 'INT-A', unit: 'piece', buyingPrice: 5, sellingPrice: 10, minStock: 1 },
