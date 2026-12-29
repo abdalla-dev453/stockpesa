@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import '../app/navigation_history.dart';
 
 class LegalScreen extends StatelessWidget {
   const LegalScreen({super.key, required this.privacy});
@@ -9,7 +10,12 @@ class LegalScreen extends StatelessWidget {
     final sections = privacy ? _privacy : _terms;
     return Scaffold(
       appBar: AppBar(
-        title: Text(privacy ? 'Privacy policy' : 'Terms & conditions'),
+        title: Text(
+          privacy ? 'Privacy policy' : 'Terms & conditions',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        actions: const [AppNavigationControls()],
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),

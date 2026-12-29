@@ -11,8 +11,9 @@ import '../core/storage/offline_store.dart';
 import '../features/stock/data/offline_stock_sync.dart';
 
 class StockScreen extends ConsumerStatefulWidget {
-  const StockScreen({super.key, this.initialAction});
+  const StockScreen({super.key, this.initialAction, this.initialProductId});
   final String? initialAction;
+  final String? initialProductId;
   @override
   ConsumerState<StockScreen> createState() => _StockScreenState();
 }
@@ -39,7 +40,14 @@ class _StockScreenState extends ConsumerState<StockScreen>
   }
 
   Future<void> _openInitialAction() async {
-    final product = await showDialog<Map<String, dynamic>>(
+    Map<String, dynamic>? requestedProduct;
+    for (final row in products) {
+      if (row['id']?.toString() == widget.initialProductId) {
+        requestedProduct = Map<String, dynamic>.from(row as Map);
+        break;
+      }
+    }
+    final product = requestedProduct ?? await showDialog<Map<String, dynamic>>(
       context: context,
       builder: (dialogContext) => AlertDialog(
         title: Text(

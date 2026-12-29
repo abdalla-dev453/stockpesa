@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
+import 'navigation_history.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/widgets/app_states.dart';
@@ -105,8 +106,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (_, _) => const ForgotPasswordPage(),
       ),
       ShellRoute(
-        builder: (context, state, child) =>
-            StockPesaShell(location: state.matchedLocation, child: child),
+        builder: (context, state, child) => StockPesaShell(
+          location: state.matchedLocation,
+          routeLocation: state.uri.toString(),
+          child: child,
+        ),
         routes: [
           GoRoute(
             path: '/dashboard',
@@ -411,7 +415,14 @@ class ForgotPasswordPage extends StatelessWidget {
   const ForgotPasswordPage({super.key});
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Password help')),
+    appBar: AppBar(
+      title: const Text(
+        'Password help',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: const [AppNavigationControls()],
+    ),
     body: Padding(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -523,8 +534,13 @@ class _SaleSuccessPageState extends State<SaleSuccessPage> {
       );
       _pollError = null;
       if (status['status'] != payment?['status']) {
-        if (const {'SUCCESS', 'SUCCEEDED', 'COMPLETED', 'CONFIRMED', 'PAID'}
-            .contains(status['status']?.toString().toUpperCase())) {
+        if (const {
+          'SUCCESS',
+          'SUCCEEDED',
+          'COMPLETED',
+          'CONFIRMED',
+          'PAID',
+        }.contains(status['status']?.toString().toUpperCase())) {
           await HapticFeedback.mediumImpact();
         }
         await _refreshSale(silent: true);
@@ -691,7 +707,14 @@ class _SaleSuccessPageState extends State<SaleSuccessPage> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Sale complete')),
+    appBar: AppBar(
+      title: const Text(
+        'Sale complete',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: const [AppNavigationControls()],
+    ),
     body: FutureBuilder<Map<String, dynamic>>(
       future: sale,
       builder: (context, snapshot) {

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../app/navigation_history.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:dio/dio.dart';
 
@@ -175,6 +176,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
           appBar: AppBar(
             title: Text(name, overflow: TextOverflow.ellipsis, maxLines: 1),
             actions: [
+              const AppNavigationControls(),
               IconButton(
                 tooltip: 'Edit product',
                 onPressed: () =>
@@ -313,6 +315,9 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                             children: [
                               Text(
                                 name,
+                                maxLines: 2,
+                                softWrap: true,
+                                overflow: TextOverflow.ellipsis,
                                 style: Theme.of(context).textTheme.headlineSmall
                                     ?.copyWith(fontWeight: FontWeight.w800),
                               ),

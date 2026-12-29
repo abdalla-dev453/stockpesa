@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:dio/dio.dart';
 import 'package:go_router/go_router.dart';
 
+import '../app/navigation_history.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/widgets/app_states.dart';
@@ -1097,8 +1098,13 @@ class _ProductsScreenState extends State<ProductsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Products'),
+        title: const Text(
+          'Products',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
+          const AppNavigationControls(),
           IconButton(
             tooltip: 'Scan barcode',
             onPressed: () async {
@@ -1175,7 +1181,7 @@ class _ProductsScreenState extends State<ProductsScreen> {
             ),
           Expanded(
             child: loading
-                  ? ListView(
+                ? ListView(
                     children: const [
                       ProductSkeletonCard(),
                       ProductSkeletonCard(),

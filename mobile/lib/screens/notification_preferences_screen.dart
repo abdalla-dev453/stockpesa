@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../app/navigation_history.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/notifications/push_notifications.dart';
@@ -105,7 +106,14 @@ class _NotificationPreferencesScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Notifications')),
+    appBar: AppBar(
+      title: const Text(
+        'Notifications',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: const [AppNavigationControls()],
+    ),
     body: loading
         ? const LoadingState(label: 'Loading notification preferences…')
         : ListView(

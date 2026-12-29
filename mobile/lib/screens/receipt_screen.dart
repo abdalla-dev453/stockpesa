@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app/navigation_history.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/widgets/app_states.dart';
@@ -44,7 +45,14 @@ class _ReceiptPreviewScreenState extends State<ReceiptPreviewScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Receipt preview')),
+    appBar: AppBar(
+      title: const Text(
+        'Receipt preview',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: const [AppNavigationControls()],
+    ),
     body: FutureBuilder<ReceiptBundle>(
       future: receipt,
       builder: (context, snapshot) {

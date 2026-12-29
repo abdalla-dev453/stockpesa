@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../app/navigation_history.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import 'package:share_plus/share_plus.dart';
@@ -390,7 +391,14 @@ class _SalesHistoryScreenState extends State<SalesHistoryScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Sales history')),
+    appBar: AppBar(
+      title: const Text(
+        'Sales history',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: const [AppNavigationControls()],
+    ),
     body: loading
         ? const LoadingState(label: 'Loading records…')
         : RefreshIndicator(
@@ -743,7 +751,14 @@ class _CustomersScreenState extends State<CustomersScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Customers')),
+    appBar: AppBar(
+      title: const Text(
+        'Customers',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: const [AppNavigationControls()],
+    ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: add,
       icon: const Icon(Icons.person_add_alt),
@@ -893,7 +908,9 @@ class _CustomersScreenState extends State<CustomersScreen> {
                                           Text(
                                             balance > 0 ? 'On credit' : 'Clear',
                                             style: TextStyle(
-                                              color: balance > 0 ? C.warn : C.ok,
+                                              color: balance > 0
+                                                  ? C.warn
+                                                  : C.ok,
                                               fontSize: 14,
                                               fontWeight: FontWeight.w700,
                                             ),
@@ -1346,7 +1363,14 @@ class _CategoriesScreenState extends State<CategoriesScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Categories')),
+    appBar: AppBar(
+      title: const Text(
+        'Categories',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: const [AppNavigationControls()],
+    ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: add,
       icon: const Icon(Icons.add),
@@ -1406,6 +1430,7 @@ class _StaffScreenState extends State<StaffScreen> {
   List rows = [];
   bool loading = true;
   bool isOwner = false;
+  String staffFilter = 'active';
   @override
   void initState() {
     super.initState();
@@ -1415,7 +1440,7 @@ class _StaffScreenState extends State<StaffScreen> {
   Future<void> load() async {
     try {
       final results = await Future.wait([
-        dio.get('/users'),
+        dio.get('/users', queryParameters: {'includeInactive': 'true'}),
         dio.get('/auth/me'),
       ]);
       rows = results[0].data as List;
@@ -1603,9 +1628,54 @@ class _StaffScreenState extends State<StaffScreen> {
     }
   }
 
+  Future<void> reactivateUser(Map user) async {
+    try {
+      await dio.patch('/users/${user['id']}/reactivate');
+      await load();
+      if (mounted) _message('${user['fullName']} can sign in again.');
+    } catch (e) {
+      if (mounted) _message(apiError(e));
+    }
+  }
+
+  Future<void> permanentlyDeleteUser(Map user) async {
+    final yes = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Delete staff account permanently?'),
+        content: Text(
+          'This removes ${user['fullName']}’s account and cannot be undone. Existing business records are kept.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Keep account'),
+          ),
+          FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('Delete permanently'),
+          ),
+        ],
+      ),
+    );
+    if (yes != true) return;
+    try {
+      await dio.delete('/users/${user['id']}/permanent');
+      await load();
+    } catch (e) {
+      if (mounted) _message(apiError(e));
+    }
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Staff')),
+    appBar: AppBar(
+      title: const Text('Staff', maxLines: 1, overflow: TextOverflow.ellipsis),
+      actions: const [AppNavigationControls()],
+    ),
     floatingActionButton: isOwner
         ? FloatingActionButton.extended(
             onPressed: add,
@@ -1615,55 +1685,137 @@ class _StaffScreenState extends State<StaffScreen> {
         : null,
     body: loading
         ? const LoadingState(label: 'Loading records…')
-        : RefreshIndicator(
-            onRefresh: load,
-            child: ListView.separated(
-              padding: const EdgeInsets.only(bottom: 90),
-              itemCount: rows.length,
-              separatorBuilder: (_, _) => const Divider(height: 1),
-              itemBuilder: (_, i) {
-                final u = rows[i] as Map;
-                return ListTile(
-                  leading: CircleAvatar(
-                    backgroundColor: Theme.of(
-                      context,
-                    ).colorScheme.primaryContainer,
-                    foregroundColor: Theme.of(
-                      context,
-                    ).colorScheme.onPrimaryContainer,
-                    child: const Icon(Icons.badge_outlined),
-                  ),
-                  title: Text(
-                    u['fullName'] ?? '',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
-                  ),
-                  subtitle: Text('${u['email']} · ${u['phone']}'),
-                  trailing: isOwner
-                      ? PopupMenuButton<String>(
-                          onSelected: (v) =>
-                              v == 'edit' ? edit(u) : deactivateUser(u),
-                          itemBuilder: (_) => const [
-                            PopupMenuItem(
-                              value: 'edit',
-                              child: Text('Edit role/details'),
-                            ),
-                            PopupMenuItem(
-                              value: 'deactivate',
-                              child: Text('Deactivate'),
-                            ),
-                          ],
-                        )
-                      : Text(
-                          u['role'] ?? '',
-                          style: TextStyle(
-                            color: Theme.of(context).colorScheme.primary,
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
+        : Column(
+            children: [
+              if (isOwner)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 8,
+                      children: [
+                        for (final option in const [
+                          ('active', 'Active'),
+                          ('inactive', 'Inactive'),
+                          ('all', 'All'),
+                        ])
+                          ChoiceChip(
+                            label: Text(option.$2),
+                            selected: staffFilter == option.$1,
+                            onSelected: (_) =>
+                                setState(() => staffFilter = option.$1),
                           ),
-                        ),
-                );
-              },
-            ),
+                      ],
+                    ),
+                  ),
+                ),
+              Expanded(
+                child: Builder(
+                  builder: (context) {
+                    final visibleRows = rows.where((row) {
+                      final inactive = (row as Map)['deletedAt'] != null;
+                      if (!isOwner || staffFilter == 'active') return !inactive;
+                      if (staffFilter == 'inactive') return inactive;
+                      return true;
+                    }).toList();
+                    return RefreshIndicator(
+                      onRefresh: load,
+                      child: visibleRows.isEmpty
+                          ? ListView(
+                              children: [
+                                const SizedBox(height: 100),
+                                Center(
+                                  child: Text(
+                                    staffFilter == 'inactive'
+                                        ? 'No inactive staff accounts.'
+                                        : 'No staff to show.',
+                                  ),
+                                ),
+                              ],
+                            )
+                          : ListView.separated(
+                              padding: const EdgeInsets.only(bottom: 90),
+                              itemCount: visibleRows.length,
+                              separatorBuilder: (_, _) =>
+                                  const Divider(height: 1),
+                              itemBuilder: (_, i) {
+                                final u = visibleRows[i] as Map;
+                                final inactive = u['deletedAt'] != null;
+                                return ListTile(
+                                  leading: CircleAvatar(
+                                    backgroundColor: Theme.of(
+                                      context,
+                                    ).colorScheme.primaryContainer,
+                                    foregroundColor: Theme.of(
+                                      context,
+                                    ).colorScheme.onPrimaryContainer,
+                                    child: const Icon(Icons.badge_outlined),
+                                  ),
+                                  title: Text(
+                                    u['fullName'] ?? '',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  subtitle: Text(
+                                    '${u['email']} · ${u['phone']}${inactive ? ' · Inactive' : ''}',
+                                  ),
+                                  trailing: isOwner
+                                      ? PopupMenuButton<String>(
+                                          onSelected: (v) {
+                                            if (v == 'edit') edit(u);
+                                            if (v == 'deactivate')
+                                              deactivateUser(u);
+                                            if (v == 'reactivate')
+                                              reactivateUser(u);
+                                            if (v == 'delete')
+                                              permanentlyDeleteUser(u);
+                                          },
+                                          itemBuilder: (_) => inactive
+                                              ? const [
+                                                  PopupMenuItem(
+                                                    value: 'reactivate',
+                                                    child: Text('Reactivate'),
+                                                  ),
+                                                  PopupMenuItem(
+                                                    value: 'delete',
+                                                    child: Text(
+                                                      'Delete permanently',
+                                                    ),
+                                                  ),
+                                                ]
+                                              : const [
+                                                  PopupMenuItem(
+                                                    value: 'edit',
+                                                    child: Text(
+                                                      'Edit role/details',
+                                                    ),
+                                                  ),
+                                                  PopupMenuItem(
+                                                    value: 'deactivate',
+                                                    child: Text('Deactivate'),
+                                                  ),
+                                                ],
+                                        )
+                                      : Text(
+                                          u['role'] ?? '',
+                                          style: TextStyle(
+                                            color: Theme.of(
+                                              context,
+                                            ).colorScheme.primary,
+                                            fontWeight: FontWeight.w700,
+                                            fontSize: 14,
+                                          ),
+                                        ),
+                                );
+                              },
+                            ),
+                    );
+                  },
+                ),
+              ),
+            ],
           ),
   );
 }
@@ -1977,23 +2129,42 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Reports'),
+        title: const Text(
+          'Reports',
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
         actions: [
+          const AppNavigationControls(),
           if (canViewFinancials)
             Padding(
               padding: const EdgeInsets.only(right: 8),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextButton.icon(
-                    onPressed: loading ? null : _export,
-                    icon: const Icon(Icons.file_download_outlined, size: 19),
-                    label: const Text('CSV'),
+                  DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE7F5EE),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: TextButton.icon(
+                      onPressed: loading ? null : _export,
+                      style: TextButton.styleFrom(
+                        foregroundColor: const Color(0xFF087F5B),
+                        padding: const EdgeInsets.symmetric(horizontal: 10),
+                      ),
+                      icon: const Icon(Icons.table_view_rounded, size: 18),
+                      label: const Text('CSV'),
+                    ),
                   ),
-                  IconButton(
+                  IconButton.filledTonal(
                     onPressed: loading ? null : _exportPdf,
                     tooltip: 'Export PDF report',
-                    icon: const Icon(Icons.picture_as_pdf_outlined),
+                    style: IconButton.styleFrom(
+                      foregroundColor: const Color(0xFFB42318),
+                      backgroundColor: const Color(0xFFFDECEA),
+                    ),
+                    icon: const Icon(Icons.picture_as_pdf_rounded),
                   ),
                 ],
               ),
@@ -2098,10 +2269,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             C.emerald,
                           ),
                           (
-'Transactions',
-            '${sales['count'] ?? 0}',
-            Icons.receipt_long_outlined,
-            C.forest,
+                            'Transactions',
+                            '${sales['count'] ?? 0}',
+                            Icons.receipt_long_outlined,
+                            C.forest,
                           ),
                           (
                             'Payments received',
@@ -2140,10 +2311,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                             C.emerald,
                           ),
                           (
-'Potential margin',
-            kes(numberValue(stock['potentialProfit'])),
-            Icons.show_chart_rounded,
-            C.amber,
+                            'Potential margin',
+                            kes(numberValue(stock['potentialProfit'])),
+                            Icons.show_chart_rounded,
+                            C.amber,
                           ),
                         ],
                       ];
@@ -2729,7 +2900,14 @@ class _BusinessSettingsScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Business settings')),
+    appBar: AppBar(
+      title: const Text(
+        'Business settings',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: const [AppNavigationControls()],
+    ),
     body: loading
         ? const LoadingState(label: 'Loading records…')
         : ListView(
@@ -2990,7 +3168,14 @@ class _StockCountsScreenState extends State<StockCountsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Stock counts')),
+    appBar: AppBar(
+      title: const Text(
+        'Stock counts',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: const [AppNavigationControls()],
+    ),
     floatingActionButton: FloatingActionButton.extended(
       onPressed: start,
       icon: const Icon(Icons.add),
@@ -3222,8 +3407,13 @@ class _CountDetailScreenState extends State<CountDetailScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Count inventory'),
+      title: const Text(
+        'Count inventory',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
       actions: [
+        const AppNavigationControls(),
         if (data['status'] == 'open')
           TextButton(onPressed: complete, child: const Text('Complete')),
       ],

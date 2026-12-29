@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   Body,
   UseGuards,
   Module,
@@ -119,18 +120,58 @@ class BusinessController {
 @UseGuards(AuthGuard)
 class UsersController {
   constructor(private db: PrismaService) {}
-  @Get() @Roles("OWNER", "MANAGER") list(@Me() u) {
+  @Get() @Roles("OWNER", "MANAGER") list(
+    @Me() u,
+    @Query("includeInactive") includeInactive?: string,
+  ) {
     return this.db.user.findMany({
-      where: { businessId: u.businessId, deletedAt: null },
+      where: {
+        businessId: u.businessId,
+        deletedAt: includeInactive === "true" ? undefined : null,
+      },
       select: {
         id: true,
         fullName: true,
         email: true,
         phone: true,
         role: true,
+        deletedAt: true,
         createdAt: true,
       },
       orderBy: { fullName: "asc" },
+    });
+  }
+  @Patch(":id/reactivate") @Roles("OWNER") async reactivate(
+    @Me() u,
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    const target = await this.db.user.findFirst({
+      where: { id, businessId: u.businessId, deletedAt: { not: null } },
+    });
+    if (!target) throw new NotFoundException("Inactive staff member not found");
+    return this.db.$transaction(async (tx) => {
+      const user = await tx.user.update({
+        where: { id },
+        data: {
+          deletedAt: null,
+          failedLoginCount: 0,
+          lockedUntil: null,
+          refreshHash: null,
+        },
+        select: { id: true, fullName: true, email: true, role: true },
+      });
+      await tx.refreshSession.deleteMany({ where: { userId: id } });
+      await tx.auditLog.create({
+        data: {
+          businessId: u.businessId,
+          userId: u.sub,
+          action: "staff.reactivated",
+          entity: "user",
+          entityId: id,
+          meta: { role: target.role },
+        },
+      });
+      return user;
     });
   }
   @Post() @Roles("OWNER") async create(@Me() u, @Body() d: StaffCreate) {
@@ -290,6 +331,36 @@ class UsersController {
       });
     });
     return { id, deactivated: true };
+  }
+
+  @Delete(":id/permanent") @Roles("OWNER") async permanentlyRemove(
+    @Me() u,
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    if (id === u.sub)
+      throw new BadRequestException("You cannot delete your own account");
+    const target = await this.db.user.findFirst({
+      where: { id, businessId: u.businessId, deletedAt: { not: null } },
+      select: { id: true, role: true },
+    });
+    if (!target) throw new NotFoundException("Inactive staff member not found");
+    if (target.role === "OWNER")
+      throw new BadRequestException("An owner account cannot be deleted here");
+    await this.db.$transaction(async (tx) => {
+      await tx.refreshSession.deleteMany({ where: { userId: id } });
+      await tx.user.delete({ where: { id } });
+      await tx.auditLog.create({
+        data: {
+          businessId: u.businessId,
+          userId: u.sub,
+          action: "staff.permanently_deleted",
+          entity: "user",
+          entityId: id,
+          meta: { role: target.role },
+        },
+      });
+    });
+    return { id, permanentlyDeleted: true };
   }
 }
 @Module({

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../app/navigation_history.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/widgets/app_states.dart';
@@ -29,7 +30,14 @@ class _MarketInsightsScreenState extends State<MarketInsightsScreen> {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: const Text('Market insights')),
+    appBar: AppBar(
+      title: const Text(
+        'Market insights',
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+      ),
+      actions: const [AppNavigationControls()],
+    ),
     body: FutureBuilder<Map<String, dynamic>>(
       future: data,
       builder: (context, snapshot) {

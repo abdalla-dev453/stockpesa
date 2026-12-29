@@ -43,8 +43,20 @@ class DashboardScreen extends ConsumerStatefulWidget {
   ConsumerState<DashboardScreen> createState() => _DashboardScreenState();
 }
 
-class _DashboardScreenState extends ConsumerState<DashboardScreen> {
+class _DashboardScreenState extends ConsumerState<DashboardScreen>
+    with SingleTickerProviderStateMixin {
   late Future<List<dynamic>> _data = _load();
+  late final AnimationController _welcomeAnimation = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 650),
+  )..forward();
+
+  @override
+  void dispose() {
+    _welcomeAnimation.dispose();
+    super.dispose();
+  }
+
   Future<List<dynamic>> _load() async {
     final repository = ref.read(dashboardRepositoryProvider);
     final board = await repository.loadBoard();
@@ -136,50 +148,19 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 12, 18, 100),
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '$greeting${name.isEmpty ? '' : ', $name'}',
-                        style: Theme.of(context).textTheme.titleMedium
-                            ?.copyWith(
-                              color: mutedOn(context),
-                              fontWeight: FontWeight.w600,
-                            ),
-                      ),
-                      Text(
-                        board['businessName']?.toString() ?? 'Your shop',
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(
-                              fontWeight: FontWeight.w800,
-                              letterSpacing: -.5,
-                              color: inkOn(context),
-                            ),
-                      ),
-                      Text(
-                        _dateLabel(now),
-                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color: mutedOn(context),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                IconButton(
-                  onPressed: () => _editBoard(
-                    context,
-                    layout,
-                    favorites,
-                    availableProducts,
-                    roleActions,
-                  ),
-                  tooltip: 'Customize board',
-                  icon: const Icon(Icons.tune_rounded),
-                ),
-              ],
+            _welcomeHeader(
+              context,
+              board: board,
+              greeting: greeting,
+              name: name,
+              date: _dateLabel(now),
+              onCustomize: () => _editBoard(
+                context,
+                layout,
+                favorites,
+                availableProducts,
+                roleActions,
+              ),
             ),
             const SizedBox(height: 18),
             for (final tile in layout) ...[
@@ -214,6 +195,123 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
       );
     },
   );
+
+  Widget _welcomeHeader(
+    BuildContext context, {
+    required Map<String, dynamic> board,
+    required String greeting,
+    required String name,
+    required String date,
+    required VoidCallback onCustomize,
+  }) {
+    final theme = Theme.of(context);
+    final businessName = board['businessName']?.toString() ?? 'Your shop';
+    final animation = CurvedAnimation(
+      parent: _welcomeAnimation,
+      curve: Curves.easeOutCubic,
+    );
+    return FadeTransition(
+      opacity: animation,
+      child: SlideTransition(
+        position: Tween<Offset>(
+          begin: const Offset(0, .08),
+          end: Offset.zero,
+        ).animate(animation),
+        child: Container(
+          padding: const EdgeInsets.all(18),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [Color(0xFF087F5B), Color(0xFF07543F)],
+            ),
+            borderRadius: BorderRadius.circular(22),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFF087F5B).withValues(alpha: .16),
+                blurRadius: 22,
+                offset: const Offset(0, 9),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      '$greeting${name.isEmpty ? '' : ', $name'}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: Colors.white.withValues(alpha: .82),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      businessName,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.headlineSmall?.copyWith(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                        letterSpacing: -.5,
+                        height: 1.08,
+                      ),
+                    ),
+                    const SizedBox(height: 7),
+                    Text(
+                      'Welcome back. Here’s to a good day at the shop.',
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: Colors.white.withValues(alpha: .88),
+                        height: 1.35,
+                      ),
+                    ),
+                    const SizedBox(height: 9),
+                    Text(
+                      date,
+                      style: theme.textTheme.labelSmall?.copyWith(
+                        color: Colors.white.withValues(alpha: .74),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  IconButton(
+                    onPressed: onCustomize,
+                    tooltip: 'Customize board',
+                    color: Colors.white,
+                    icon: const Icon(Icons.tune_rounded),
+                  ),
+                  Container(
+                    width: 48,
+                    height: 48,
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .14),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: const Icon(
+                      Icons.storefront_rounded,
+                      color: Colors.white,
+                      size: 25,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   String _dateLabel(DateTime d) =>
       '${_weekday(d.weekday)}, ${d.day} ${_month(d.month)} ${d.year}';
@@ -494,7 +592,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 11,
-                              color: quantity <= min ? C.warn : mutedOn(context),
+                              color: quantity <= min
+                                  ? C.warn
+                                  : mutedOn(context),
                             ),
                           ),
                         ],

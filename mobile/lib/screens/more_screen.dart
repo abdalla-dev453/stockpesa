@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../app/navigation_history.dart';
 import '../core/api.dart';
 import '../core/theme.dart';
 import '../core/widgets/app_states.dart';
@@ -185,8 +186,9 @@ class _AlertsScreenState extends ConsumerState<AlertsScreen> {
   @override
   Widget build(BuildContext context) => Scaffold(
     appBar: AppBar(
-      title: const Text('Alerts'),
+      title: const Text('Alerts', maxLines: 1, overflow: TextOverflow.ellipsis),
       actions: [
+        const AppNavigationControls(),
         TextButton(
           onPressed: unread == 0 ? null : readAll,
           child: const Text('Read all'),
