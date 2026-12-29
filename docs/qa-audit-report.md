@@ -4,7 +4,7 @@
 
 ## Latest release status — 29 December 2026
 
-**Governing verdict: NO-GO.** The current re-test addendum at the end of this report is authoritative for the 29 December checks. The November audit and its “After-change checks” below are historical. The tested application source snapshot is commit `2d10fa0ed0ebae34ce7e0c8f94ba87cb5d3e0b8f`. This report revision is a documentation-only follow-up and does not change that tested application snapshot. Do not treat this report as deployment confirmation.
+**Governing verdict: NO-GO.** The current re-test addendum at the end of this report is authoritative for the 29 December checks. The November audit and its “After-change checks” below are historical. The tested application source snapshot is commit `2d10fa0ed0ebae34ce7e0c8f94ba87cb5d3e0b8f`. The QA report is maintained in separate documentation-only commits; `git log -1 --format=%H -- docs/qa-audit-report.md` identifies the latest report-file revision. Do not treat this report as deployment confirmation.
 
 **Scope:** static review of backend, Prisma schema/migration, app configuration, Flutter screens/API wiring, documentation, and automated checks available in this environment.
 
@@ -238,7 +238,7 @@ No P0 vulnerability was confirmed by static inspection. This is not a security c
 
 Re-run this report’s blocked checks in an environment with writable Flutter tooling, JDK 17+, Docker/PostgreSQL, and an Android emulator or phone. Do not label StockPesa “READY FOR DEMO” until the release build installs and the transaction, role, tenant, payment, receipt, and offline journeys have been exercised end to end.
 
-## Follow-up implementation status
+## Follow-up implementation status (15 November 2026 historical record)
 
 The owner confirmed implementation on 15 November 2026. The prior findings above are preserved as the baseline audit; this section records code changes and retest limits.
 
@@ -249,7 +249,7 @@ The owner confirmed implementation on 15 November 2026. The prior findings above
 | QA-003 manual M-Pesa | `/sales` accepts `mpesaReceiptNumber` and amount for a settled manual MPESA payment. Partial payment requires a customer for the outstanding balance. A business-scoped advisory lock rejects reused receipt references. The app has manual/mock mode selection and persists retry input securely. | M-Pesa decision-helper unit tests pass. API/UI journey, duplicate reference, and callback behavior remain pending the integration environment. |
 | QA-004 stock intake audit | Intake movement, buying-price update, and `stock.intake` audit row now share the same transaction. | Build passes; an assertion is included in the unrun API integration suite. |
 | QA-005 CSV retry | Confirm derives an import identity from file bytes and skip-invalid behavior, serializes retries, records the result in the transaction audit row, and returns the original result on repeat. Caller idempotency keys are also supported and bound to the request hash. | Build passes; repeated CSV assertion is included in the unrun API integration suite. |
-| QA-009 receipt cashier | Sale detail now returns the seller’s name from a business-scoped user lookup; receipt service uses that value. | Build and Dart static analysis pass; cross-user device/PDF check remains pending. |
+| QA-009 receipt cashier | Sale detail now returns the seller’s name from a business-scoped user lookup; receipt service uses that value. | Build and Dart static analysis passed during the earlier implementation review; cross-user device/PDF check remains pending. |
 | QA-006, QA-007, QA-008, QA-010 | No additional report dimensions/PDF export, password reset, audit viewer, or production seed tooling added in this pass. | Deferred as new scope or deployment process; see baseline findings. |
 
 ### After-change checks (historical; superseded by the 29 December 2026 re-test addendum)
@@ -263,9 +263,9 @@ These results were recorded during the earlier implementation pass. They are ret
 - `cd backend && npm run test:integration`: not run because `DATABASE_URL_TEST` is unset. It requires an isolated PostgreSQL database whose name contains `test`.
 - Android release signing/build, HTTP E2E, physical-device QA, and mock callback integration remain unverified.
 
-### Remaining acceptance gaps
+### Remaining acceptance gaps (historical follow-up status)
 
-The implementation addresses the audited code-level P1/P2 defects listed as changed above, but those runtime-dependent scenarios have not been retested. Report PDF export and additional report dimensions, password reset, a user-facing audit viewer, and full Android/device release validation remain outside the completed work. **Current verdict remains NOT READY until the blocked integration and device checks pass.**
+That implementation follow-up recorded code changes for several baseline findings, but its runtime-dependent scenarios had not been retested. Report PDF export and additional report dimensions, password reset, a user-facing audit viewer, and full Android/device release validation remained outside that pass. The 29 December addendum below governs the current verdict.
 
 ## Re-test addendum — 29 December 2026
 
@@ -286,7 +286,7 @@ This addendum records checks run against application source content now captured
 | Local API/database | NOT RUN | An isolated `docker compose -p stockpesa-review up --build -d` was attempted. The image build stalled during Debian package download; it was canceled before containers started. No health request was made. |
 | Deployment | NOT VERIFIED | `docs/deployment-checklist.md` states production is not deployed. A Netlify config and production Compose template are not deployment evidence; no live target or provider status was available. |
 
-### Changes represented in the working tree
+### Changes represented in the committed snapshot
 
 Static inspection of the committed application snapshot shows changes to auth/session security, cashier cost-field redaction, mobile sign-in wording, theme contrast, dashboard motion, product-cost visibility, Compose configuration, and tests. These changes still lack full mobile and database-backed acceptance testing. The backend auth/session and security tests are included in the 23 passing tests; their passing result does not cover PostgreSQL behavior or mobile rendering.
 
@@ -302,7 +302,7 @@ Static inspection of the committed application snapshot shows changes to auth/se
 | QA-006 — report dimensions/PDF | Deferred; requested dimensions and report PDF export remain absent. | Product scope decision or implementation and acceptance testing required. |
 | QA-007 — password reset | Deferred; no self-service reset flow is evidenced. | Recovery path remains an open product/release gap. |
 | QA-008 — audit viewer | Deferred; no user-facing audit review path is evidenced. | Remains open if audit review is a release commitment. |
-| QA-009 — receipt seller identity | Seller lookup/use is present in code. | Cross-user receipt/PDF behavior remains unverified; earlier Dart analysis is historical. |
+| QA-009 — receipt seller identity | Backend seller lookup/use is present in code. | The mobile seller-name path is unverified in this re-test because Flutter analysis was blocked; cross-user receipt/PDF behavior remains unverified. |
 | QA-010 — demo seed isolation | Production seed tooling/guardrails were deferred; Compose config checks pass. | Production environment and seed-account absence have not been verified. |
 
 ### Cashier cost-redaction coverage
@@ -311,7 +311,7 @@ The current passing suite includes `CostRedactionInterceptor strips cost fields 
 
 ### Re-test checklist
 
-1. Re-run from a clean or explicitly recorded working tree and capture the tested commit hash.
+1. Re-run from a clean checkout of the recorded application snapshot and capture the tested commit hash.
 2. Configure a disposable PostgreSQL database whose name contains `test`; run `npm run test:integration` and rerun `npm test` so the database-dependent cases are exercised.
 3. On a writable Flutter SDK, run `flutter analyze lib test` and `flutter test`; then build and install the intended Android release artifact with operator-provided signing credentials.
 4. Apply Prisma migrations to a clean disposable database, start the Compose stack, and verify database readiness plus `GET /health`.
