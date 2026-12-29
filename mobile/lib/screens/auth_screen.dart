@@ -109,7 +109,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   ),
                   const SizedBox(height: 24),
                   Text(
-                    registering ? 'Set up your shop' : 'Welcome back',
+                    registering ? 'Set up your shop' : 'Sign in',
                     style: Theme.of(context).textTheme.headlineMedium?.copyWith(
                       fontWeight: FontWeight.w800,
                     ),
@@ -118,7 +118,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   Text(
                     registering
                         ? 'Create your StockPesa business account.'
-                        : 'Sign in to keep your business moving.',
+                        : 'Enter your email or phone number to open your shop.',
                     style: TextStyle(color: mutedOn(context)),
                   ),
                   const SizedBox(height: 28),

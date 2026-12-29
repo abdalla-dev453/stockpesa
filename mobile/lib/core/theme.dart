@@ -92,6 +92,39 @@ String formatBusinessDate(Object? value) {
 num numberValue(Object? value) =>
     value is num ? value : num.tryParse(value?.toString() ?? '') ?? 0;
 
+String formatStatusLabel(Object? raw) {
+  final key = (raw ?? '').toString().trim().toLowerCase();
+  return switch (key) {
+    'completed' => 'Completed',
+    'partially_paid' => 'Partially paid',
+    'unpaid' => 'Unpaid',
+    'payment_pending' => 'Pending M-Pesa',
+    'partially_returned' => 'Partially returned',
+    'refunded' => 'Refunded',
+    'void' => 'Void',
+    'open' => 'Open',
+    'cancelled' => 'Cancelled',
+    'paid' => 'Paid',
+    'pending' => 'Pending',
+    'failed' => 'Failed',
+    '' => '',
+    _ => key.replaceAll('_', ' '),
+  };
+}
+
+String formatMovementType(Object? raw) {
+  final key = (raw ?? '').toString().trim().toLowerCase();
+  return switch (key) {
+    'purchase_in' => 'Stock received',
+    'sale_out' => 'Sale',
+    'adjustment' => 'Adjustment',
+    'return_in' => 'Return in',
+    'return_out' => 'Return out',
+    '' => 'Stock movement',
+    _ => key.replaceAll('_', ' '),
+  };
+}
+
 TextTheme _stockPesaTextTheme(TextTheme base) {
   TextStyle? scaled(
     TextStyle? style,

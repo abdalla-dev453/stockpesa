@@ -338,6 +338,14 @@ test('API integration: tenant boundary, stock idempotency, sale, and M-Pesa flow
     const receiptAsCashier = await call(`/sales/${sale.data.id}`, { token: cashierLogin.data.accessToken });
     assert.equal(receiptAsCashier.status, 200);
     assert.equal(receiptAsCashier.data.cashierName, 'Integration Owner a');
+    // Cashiers never receive what stock cost; owners still do.
+    const costFields = /"(buyingPrice|oldBuyingPrice|unitCost|stockUnitCost|stockValue)"/;
+    assert.doesNotMatch(JSON.stringify(receiptAsCashier.data), costFields);
+    assert.doesNotMatch(JSON.stringify((await call('/products', { token: cashierLogin.data.accessToken })).data), costFields);
+    assert.doesNotMatch(JSON.stringify((await call('/sales', { token: cashierLogin.data.accessToken })).data), costFields);
+    assert.doesNotMatch(JSON.stringify((await call('/stock', { token: cashierLogin.data.accessToken })).data), costFields);
+    assert.match(JSON.stringify((await call('/products', { token: ownerA })).data), /"buyingPrice"/);
+    assert.match(JSON.stringify((await call(`/sales/${sale.data.id}`, { token: ownerA })).data), /"unitCost"/);
     assert.equal((await call(`/sales/${sale.data.id}`, { token: ownerB })).status, 404);
     const splitProduct = await call('/products', {
       method: 'POST', token: ownerA,
@@ -463,6 +471,11 @@ test('API integration: tenant boundary, stock idempotency, sale, and M-Pesa flow
     process.env.MPESA_SHORTCODE = '174379';
     process.env.MPESA_PASSKEY = 'test-passkey';
     process.env.MPESA_CALLBACK_URL = 'https://callback.example.test';
+    // The signed generic callback is mock-only: the same valid request that worked above is refused in daraja mode.
+    const signedCallbackInDarajaMode = await call('/payments/mpesa/callback', {
+      method: 'POST', headers: { 'x-mpesa-signature': signature }, body: callbackPayload,
+    });
+    assert.equal(signedCallbackInDarajaMode.status, 403);
     let stkRequestNumber = 0;
     global.fetch = async (url, init) => {
       if (String(url).includes('/oauth/v1/generate')) {
@@ -573,6 +586,17 @@ test('API integration: tenant boundary, stock idempotency, sale, and M-Pesa flow
       body: { items: [{ saleItemId: manualMpesa.data.items[0].id, quantity: 1 }], reason: 'Integration return', refundAmount: 7, restock: true },
     });
     assert.equal(returned.status, 201);
+    const returnReplaySameSale = await call(`/sales/${manualMpesa.data.id}/returns`, {
+      method: 'POST', token: ownerA, key: 'manual-mpesa-return',
+      body: { items: [{ saleItemId: manualMpesa.data.items[0].id, quantity: 1 }], reason: 'Integration return', refundAmount: 7, restock: true },
+    });
+    assert.equal(returnReplaySameSale.status, 201);
+    assert.equal(returnReplaySameSale.data.replayed, true);
+    const returnReplayOtherSale = await call(`/sales/${sale.data.id}/returns`, {
+      method: 'POST', token: ownerA, key: 'manual-mpesa-return',
+      body: { items: [{ saleItemId: manualMpesa.data.items[0].id, quantity: 1 }], reason: 'Integration return', refundAmount: 7, restock: true },
+    });
+    assert.equal(returnReplayOtherSale.status, 409);
     assert.equal(Number((await call(`/customers/${customer.data.id}`, { token: ownerA })).data.balance), 0);
 
     const db = app.get(PrismaService);

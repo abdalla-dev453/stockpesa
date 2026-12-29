@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { APP_FILTER } from "@nestjs/core";
+import { APP_FILTER, APP_INTERCEPTOR } from "@nestjs/core";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { JwtModule } from "@nestjs/jwt";
 import { AuthModule } from "./auth/auth.module";
@@ -14,6 +14,7 @@ import { NotificationsModule } from "./notifications/notifications.module";
 import { PaymentsModule } from "./payments/payments.module";
 import { DbModule } from "./prisma.service";
 import { PrismaFilter } from "./common/filters";
+import { CostRedactionInterceptor } from "./common/cost-redaction";
 import { HealthModule } from "./health/health.module";
 @Module({
   imports: [
@@ -48,6 +49,9 @@ import { HealthModule } from "./health/health.module";
     PaymentsModule,
     HealthModule,
   ],
-  providers: [{ provide: APP_FILTER, useClass: PrismaFilter }],
+  providers: [
+    { provide: APP_FILTER, useClass: PrismaFilter },
+    { provide: APP_INTERCEPTOR, useClass: CostRedactionInterceptor },
+  ],
 })
 export class AppModule {}

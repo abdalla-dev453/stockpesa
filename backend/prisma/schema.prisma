@@ -76,6 +76,8 @@ model User {
   email                String                @unique
   passwordHash         String
   refreshHash          String?
+  failedLoginCount     Int                   @default(0)
+  lockedUntil          DateTime?
   role                 Role
   deletedAt            DateTime?
   termsAcceptedAt      DateTime?
@@ -84,8 +86,23 @@ model User {
   updatedAt            DateTime              @updatedAt
   business             Business              @relation(fields: [businessId], references: [id])
   dashboardPreferences DashboardPreference[]
+  refreshSessions      RefreshSession[]
 
   @@index([businessId])
+}
+
+model RefreshSession {
+  id             String    @id @default(uuid()) @db.Uuid
+  userId         String    @db.Uuid
+  tokenHash      String    @unique
+  prevTokenHash  String?   @unique
+  prevValidUntil DateTime?
+  expiresAt      DateTime
+  createdAt      DateTime  @default(now())
+  lastUsedAt     DateTime  @default(now())
+  user           User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt])
 }
 
 model DashboardPreference {

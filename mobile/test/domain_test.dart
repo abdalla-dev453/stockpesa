@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:stockpesa/core/api.dart';
 import 'package:stockpesa/core/theme.dart';
@@ -82,6 +83,68 @@ void main() {
       );
 
       expect(apiError(error), 'Product name is required');
+    });
+  });
+
+  group('API base resolver', () {
+    test('rejects missing, non-HTTPS, or local URLs in release mode', () {
+      expect(
+        () => resolveApiBase(
+          configuredApi: '',
+          isRelease: true,
+          isWeb: false,
+          platform: TargetPlatform.android,
+        ),
+        throwsStateError,
+      );
+      expect(
+        () => resolveApiBase(
+          configuredApi: 'http://api.stockpesa.example',
+          isRelease: true,
+          isWeb: false,
+          platform: TargetPlatform.android,
+        ),
+        throwsStateError,
+      );
+      expect(
+        () => resolveApiBase(
+          configuredApi: 'https://localhost:3000',
+          isRelease: true,
+          isWeb: false,
+          platform: TargetPlatform.android,
+        ),
+        throwsStateError,
+      );
+      expect(
+        resolveApiBase(
+          configuredApi: 'https://api.stockpesa.example/',
+          isRelease: true,
+          isWeb: false,
+          platform: TargetPlatform.android,
+        ),
+        'https://api.stockpesa.example',
+      );
+    });
+
+    test('uses local defaults in debug mode when API is unset', () {
+      expect(
+        resolveApiBase(
+          configuredApi: '',
+          isRelease: false,
+          isWeb: false,
+          platform: TargetPlatform.android,
+        ),
+        'http://10.0.2.2:3000',
+      );
+      expect(
+        resolveApiBase(
+          configuredApi: '',
+          isRelease: false,
+          isWeb: true,
+          platform: TargetPlatform.linux,
+        ),
+        'http://localhost:3000',
+      );
     });
   });
 }

@@ -74,6 +74,22 @@ async function bootstrap() {
   if (production && process.env.JWT_ACCESS_SECRET === process.env.JWT_REFRESH_SECRET) {
     throw new Error("JWT access and refresh secrets must be different");
   }
+  const s3Enabled = process.env.STORAGE_DRIVER === "s3" || Boolean(process.env.S3_BUCKET?.trim());
+  if (production && s3Enabled) {
+    const s3BaseUrl = process.env.S3_BASE_URL?.trim();
+    if (!s3BaseUrl) {
+      throw new Error("S3_BASE_URL is required in production when S3 storage is enabled");
+    }
+    let parsedS3Url: URL | null = null;
+    try {
+      parsedS3Url = new URL(s3BaseUrl);
+    } catch {
+      parsedS3Url = null;
+    }
+    if (!parsedS3Url || parsedS3Url.protocol !== "https:") {
+      throw new Error("Production S3_BASE_URL must be a valid HTTPS URL");
+    }
+  }
   const port = Number(process.env.PORT ?? 3000);
   const adjustmentThreshold = Number(process.env.ADJUSTMENT_NOTE_THRESHOLD ?? 10);
   const discountThreshold = Number(

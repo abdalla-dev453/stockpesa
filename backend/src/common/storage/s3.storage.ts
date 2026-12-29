@@ -1,6 +1,5 @@
 import { Injectable, Logger } from "@nestjs/common";
-import { S3Client, PutObjectCommand, DeleteObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
+import { S3Client, PutObjectCommand, DeleteObjectCommand } from "@aws-sdk/client-s3";
 import { randomUUID } from "node:crypto";
 import { StorageProvider, UploadedFile } from "./storage.interface";
 
@@ -15,7 +14,7 @@ export class S3StorageProvider implements StorageProvider {
   constructor() {
     this.bucket = process.env.S3_BUCKET ?? "stockpesa-uploads";
     this.region = process.env.S3_REGION ?? "us-east-1";
-    this.baseUrl = process.env.S3_BASE_URL;
+    this.baseUrl = process.env.S3_BASE_URL?.trim().replace(/\/+$/, "") || undefined;
 
     this.s3 = new S3Client({
       region: this.region,
@@ -39,8 +38,7 @@ export class S3StorageProvider implements StorageProvider {
         ContentDisposition: `inline; filename="${file.originalname}"`,
       }),
     );
-    const url = this.baseUrl ? `${this.baseUrl}/${storageKey}` : await this.getSignedUrl(storageKey);
-    return { url, key: storageKey };
+    return { url: this.getUrl(storageKey), key: storageKey };
   }
 
   async delete(key: string): Promise<void> {
@@ -56,11 +54,6 @@ export class S3StorageProvider implements StorageProvider {
     const fullKey = key.startsWith("products/") ? key : `products/${key}`;
     if (this.baseUrl) return `${this.baseUrl}/${fullKey}`;
     return `https://${this.bucket}.s3.${this.region}.amazonaws.com/${fullKey}`;
-  }
-
-  private async getSignedUrl(key: string): Promise<string> {
-    const command = new GetObjectCommand({ Bucket: this.bucket, Key: key });
-    return getSignedUrl(this.s3, command, { expiresIn: 3600 });
   }
 
   private extension(mimetype: string): string {

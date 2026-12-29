@@ -2,10 +2,12 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'app/router.dart';
 import 'app/theme_provider.dart';
+import 'core/api.dart';
 import 'core/notifications/push_notifications.dart';
 import 'core/theme.dart';
 
 Future<void> main() async {
+  final _ = apiBase;
   WidgetsFlutterBinding.ensureInitialized();
   await StockPesaPushNotifications.instance.initialize();
   runApp(const ProviderScope(child: StockPesaApp()));

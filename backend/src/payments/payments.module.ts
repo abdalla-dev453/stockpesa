@@ -108,8 +108,8 @@ class MpesaService {
   }
 
   async callback(payload: MpesaCallbackDto, signature?: string) {
-    if (process.env.MPESA_MODE === "disabled") {
-      throw new ForbiddenException("M-Pesa callback is disabled");
+    if (process.env.MPESA_MODE !== "mock") {
+      throw new ForbiddenException("M-Pesa callback is only enabled in mock mode");
     }
     if (!signature || !/^[a-f0-9]{64}$/i.test(signature)) {
       throw new ForbiddenException("Invalid M-Pesa callback signature");

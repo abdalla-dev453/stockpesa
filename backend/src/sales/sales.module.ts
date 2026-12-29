@@ -525,8 +525,10 @@ class SalesController {
         await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${u.businessId + ":return-idempotency:" + key}))`;
         const prior = await tx.returnRecord.findFirst({ where: { businessId: u.businessId, idempotencyKey: key } });
         if (prior) {
-          if (prior.idempotencyPayload !== payload) throw new ConflictException("Idempotency-Key was already used for a different return");
-          const currentSale = await tx.sale.findUnique({ where: { id } });
+          if (prior.saleId !== id || prior.idempotencyPayload !== payload) {
+            throw new ConflictException("Idempotency-Key was already used for a different return");
+          }
+          const currentSale = await tx.sale.findFirst({ where: { id, businessId: u.businessId } });
           return { id: prior.id, saleId: id, returnedTotal: Number(prior.total), refunded: Number(prior.refundAmount), balanceDue: Number(currentSale?.balanceDue ?? 0), replayed: true };
         }
       }

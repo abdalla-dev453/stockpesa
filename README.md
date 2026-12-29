@@ -146,6 +146,11 @@ The simplest way to start the database and API with demo seed data is via Docker
    - Health Check: `http://localhost:3000/health`
    - Interactive Swagger API Docs: `http://localhost:3000/docs`
 
+   This compose file is **development only**: ports are bound to `127.0.0.1`, and the API
+   refuses to start unless `NODE_ENV=development` and all CORS origins are local. To test from
+   a phone on your LAN, set `BIND_HOST=<lan ip>`, `WEB_ORIGINS=http://<lan ip>` and
+   `ALLOW_NON_LOCAL_DEV=true`. Never use it on a server; use `docker-compose.prod.yml`.
+
 ### Running the Mobile App
 
 1. Navigate to the mobile directory and install dependencies:

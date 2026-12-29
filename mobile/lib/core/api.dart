@@ -6,14 +6,49 @@ import 'storage/cart_store.dart';
 import 'storage/offline_store.dart';
 
 const _configuredApi = String.fromEnvironment('API');
-String get apiBase {
-  if (_configuredApi.isNotEmpty) return _configuredApi;
-  if (kIsWeb) return 'http://localhost:3000';
-  return switch (defaultTargetPlatform) {
+
+String resolveApiBase({
+  required String configuredApi,
+  required bool isRelease,
+  required bool isWeb,
+  required TargetPlatform platform,
+}) {
+  final trimmed = configuredApi.trim().replaceAll(RegExp(r'/+$'), '');
+  if (isRelease) {
+    if (trimmed.isEmpty) {
+      throw StateError(
+        'API must be configured via --dart-define=API=https://... in release builds.',
+      );
+    }
+    final uri = Uri.tryParse(trimmed);
+    final host = uri?.host.toLowerCase() ?? '';
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        host.isEmpty ||
+        host == 'localhost' ||
+        host == '127.0.0.1' ||
+        host == '10.0.2.2' ||
+        host == '0.0.0.0') {
+      throw StateError(
+        'Release builds require an explicit public HTTPS API URL.',
+      );
+    }
+    return trimmed;
+  }
+  if (trimmed.isNotEmpty) return trimmed;
+  if (isWeb) return 'http://localhost:3000';
+  return switch (platform) {
     TargetPlatform.android => 'http://10.0.2.2:3000', // Android emulator -> host
     _ => 'http://localhost:3000', // iOS simulator and desktop
   };
 }
+
+String get apiBase => resolveApiBase(
+  configuredApi: _configuredApi,
+  isRelease: kReleaseMode,
+  isWeb: kIsWeb,
+  platform: defaultTargetPlatform,
+);
 final _store = const FlutterSecureStorage();
 Future<void>? _refreshFuture;
 final _sessionExpired = StreamController<void>.broadcast();
@@ -149,7 +184,11 @@ Future<bool> login(String id, String pw) async {
 
 Future<void> logout() async {
   try {
-    await dio.post('/auth/logout');
+    final refresh = await _store.read(key: 'refresh');
+    await dio.post(
+      '/auth/logout',
+      data: refresh == null ? null : {'refreshToken': refresh},
+    );
   } catch (_) {}
   await _store.delete(key: 'access');
   await _store.delete(key: 'refresh');

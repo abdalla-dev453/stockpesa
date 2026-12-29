@@ -217,6 +217,9 @@ class UsersController {
             role: true,
           },
         });
+        if (passwordChanged || (data.role && data.role !== old.role)) {
+          await tx.refreshSession.deleteMany({ where: { userId: id } });
+        }
         const audit = await tx.auditLog.create({
           data: {
             businessId: u.businessId,
@@ -274,6 +277,7 @@ class UsersController {
         where: { id },
         data: { deletedAt: new Date(), refreshHash: null },
       });
+      await tx.refreshSession.deleteMany({ where: { userId: id } });
       await tx.auditLog.create({
         data: {
           businessId: u.businessId,

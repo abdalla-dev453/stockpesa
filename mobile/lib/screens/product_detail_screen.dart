@@ -154,6 +154,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
               });
         final variants = (snapshot.data![3] as List? ?? []);
         final quantity = numberValue(product['quantity']);
+        final showCost = product['buyingPrice'] != null;
         final buying = numberValue(product['buyingPrice']);
         final selling = numberValue(product['sellingPrice']);
         final wholesale = numberValue(product['wholesalePrice']);
@@ -429,15 +430,18 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                             color: C.ink,
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: _ValueCard(
-                            title: 'Buying price',
-                            value: kes(buying),
-                            color: C.muted,
+                        if (showCost) ...[
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: _ValueCard(
+                              title: 'Buying price',
+                              value: kes(buying),
+                              color: C.muted,
+                            ),
                           ),
-                        ),
-                        if (wholesale > 0)
+                        ],
+                        if (wholesale > 0) ...[
+                          const SizedBox(width: 10),
                           Expanded(
                             child: _ValueCard(
                               title: 'Wholesale',
@@ -445,6 +449,7 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                               color: C.muted,
                             ),
                           ),
+                        ],
                       ],
                     ),
                     const SizedBox(height: 12),
@@ -521,14 +526,16 @@ class _ProductDetailScreenState extends ConsumerState<ProductDetailScreen> {
                             const SizedBox(height: 12),
                             Row(
                               children: [
-                                Expanded(
-                                  child: _ValueCard(
-                                    title: 'Stock value',
-                                    value: kes(stockValue),
-                                    color: C.muted,
+                                if (showCost) ...[
+                                  Expanded(
+                                    child: _ValueCard(
+                                      title: 'Stock value',
+                                      value: kes(stockValue),
+                                      color: C.muted,
+                                    ),
                                   ),
-                                ),
-                                const SizedBox(width: 10),
+                                  const SizedBox(width: 10),
+                                ],
                                 Expanded(
                                   child: _ValueCard(
                                     title: 'Retail value',

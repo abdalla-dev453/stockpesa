@@ -172,11 +172,17 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: 'intake',
-                builder: (_, _) => const StockScreen(initialAction: 'intake'),
+                builder: (_, state) => StockScreen(
+                  initialAction: 'intake',
+                  initialProductId: state.uri.queryParameters['productId'],
+                ),
               ),
               GoRoute(
                 path: 'adjust',
-                builder: (_, _) => const StockScreen(initialAction: 'adjust'),
+                builder: (_, state) => StockScreen(
+                  initialAction: 'adjust',
+                  initialProductId: state.uri.queryParameters['productId'],
+                ),
               ),
               GoRoute(
                 path: 'count',
@@ -414,12 +420,12 @@ class ForgotPasswordPage extends StatelessWidget {
           const Icon(Icons.lock_reset_outlined, size: 48),
           const SizedBox(height: 16),
           Text(
-            'Password reset is not available yet',
+            'Need a password reset?',
             style: Theme.of(context).textTheme.titleLarge,
           ),
           const SizedBox(height: 8),
           const Text(
-            'The current StockPesa API does not provide a password reset endpoint. Please contact your business administrator to reset access.',
+            'Ask your shop owner or manager to set a new password for you under Staff settings.',
           ),
           const SizedBox(height: 20),
           FilledButton(

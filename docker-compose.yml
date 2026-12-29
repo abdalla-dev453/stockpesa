@@ -4,7 +4,8 @@ services:
     environment: { POSTGRES_USER: stockpesa, POSTGRES_PASSWORD: stockpesa, POSTGRES_DB: stockpesa }
     # Host mapping is configurable: the host may already run Postgres on 5432.
     # Inside the compose network the API always reaches the db on 5432.
-    ports: ["${PG_HOST_PORT:-5433}:5432"]
+    # Loopback only: this database uses a well-known dev password.
+    ports: ["${BIND_HOST:-127.0.0.1}:${PG_HOST_PORT:-5433}:5432"]
     volumes: [pgdata:/var/lib/postgresql/data]
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U stockpesa -d stockpesa"]
@@ -18,7 +19,9 @@ services:
       # env_file sets DATABASE_URL=...@localhost:5432 for local (non-docker) runs.
       # It must be overridden here to point at the compose service.
       DATABASE_URL: "postgresql://stockpesa:stockpesa@db:5432/stockpesa"
-      NODE_ENV: development
+      # Taken from the host shell so a production value is refused by the guard
+      # below instead of being silently overwritten.
+      NODE_ENV: "${NODE_ENV:-development}"
       # Override env_file's CORS_ORIGINS without editing backend/.env.
       # Bare hosts allow any port, e.g. WEB_ORIGINS=http://localhost,http://10.10.155.108
       #   docker-compose up -d            (default: localhost + 127.0.0.1, any port)
@@ -28,8 +31,30 @@ services:
     depends_on:
       db:
         condition: service_healthy
-    ports: ["${API_HOST_PORT:-3000}:3000"]
+    ports: ["${BIND_HOST:-127.0.0.1}:${API_HOST_PORT:-3000}:3000"]
     volumes: [uploads:/app/uploads]
     restart: unless-stopped
-    command: sh -c "npx prisma db push && if [ \"$${SEED_DEMO}\" = true ]; then npx prisma db seed; fi && node dist/src/main.js"
+    # DEV ONLY. Refuses to start unless NODE_ENV is development and every CORS
+    # origin is a local host. For a real deployment use docker-compose.prod.yml.
+    # To test from a phone on your LAN, set BIND_HOST=<lan ip>,
+    # WEB_ORIGINS=http://<lan ip>, and ALLOW_NON_LOCAL_DEV=true.
+    command:
+      - sh
+      - -c
+      - |
+        set -e
+        if [ "$${NODE_ENV}" != development ] || [ "$${MPESA_MODE:-mock}" = daraja ]; then
+          echo "docker-compose.yml is for local development only (NODE_ENV=$${NODE_ENV}). Use docker-compose.prod.yml." >&2
+          exit 1
+        fi
+        if [ "$${ALLOW_NON_LOCAL_DEV:-}" != true ]; then
+          for o in $$(echo "$${CORS_ORIGINS}" | tr ',' ' '); do
+            h=$${o#*://}; h=$${h%%/*}; h=$${h%%:*}
+            case "$$h" in
+              localhost|127.0.0.1|host.docker.internal|10.0.2.2) ;;
+              *) echo "Refusing to start: CORS origin '$$o' is not local. Set ALLOW_NON_LOCAL_DEV=true to override for LAN testing." >&2; exit 1 ;;
+            esac
+          done
+        fi
+        npx prisma db push && if [ "$${SEED_DEMO}" = true ]; then npx prisma db seed; fi && node dist/src/main.js
 volumes: { pgdata: {}, uploads: {} }

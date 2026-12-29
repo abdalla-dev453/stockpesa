@@ -169,11 +169,6 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                   ),
                 ),
                 IconButton(
-                  onPressed: () => context.go('/alerts'),
-                  tooltip: 'Alerts',
-                  icon: const Icon(Icons.notifications_none_rounded),
-                ),
-                IconButton(
                   onPressed: () => _editBoard(
                     context,
                     layout,
@@ -181,7 +176,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                     availableProducts,
                     roleActions,
                   ),
-                  tooltip: 'Edit board',
+                  tooltip: 'Customize board',
                   icon: const Icon(Icons.tune_rounded),
                 ),
               ],
@@ -273,9 +268,9 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
             _section('Needs attention'),
             const SizedBox(height: 10),
             if (low + out == 0 && debt == 0 && alerts == 0)
-              const Text(
-                'You’re all caught up. Check back here for anything that needs your attention.',
-                style: TextStyle(color: C.muted),
+              Text(
+                'Everything is up to date. Low-stock items, customer balances, and alerts will show here.',
+                style: TextStyle(color: mutedOn(context)),
               )
             else ...[
               if (low + out > 0)
@@ -428,7 +423,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
           '${products.length} products',
           style: Theme.of(
             context,
-          ).textTheme.bodySmall?.copyWith(color: C.muted),
+          ).textTheme.bodySmall?.copyWith(color: mutedOn(context)),
         ),
       ),
       const SizedBox(height: 10),
@@ -499,7 +494,7 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               fontSize: 11,
-                              color: quantity <= min ? C.warn : C.muted,
+                              color: quantity <= min ? C.warn : mutedOn(context),
                             ),
                           ),
                         ],
@@ -514,18 +509,8 @@ class _DashboardScreenState extends ConsumerState<DashboardScreen> {
     ],
   );
 
-  Widget _animatedMoney(double value, {required TextStyle style}) {
-    final text = kes(value);
-    if (MediaQuery.of(context).disableAnimations) {
-      return Text(text, style: style);
-    }
-    return TweenAnimationBuilder<double>(
-      tween: Tween(begin: 0, end: value),
-      duration: const Duration(milliseconds: 720),
-      curve: StockPesaMotion.curve,
-      builder: (_, current, _) => Text(kes(current), style: style),
-    );
-  }
+  Widget _animatedMoney(double value, {required TextStyle style}) =>
+      Text(kes(value), style: style);
 
   Widget _sales(Map<String, dynamic> d) {
     final change = d['changePercent'] == null

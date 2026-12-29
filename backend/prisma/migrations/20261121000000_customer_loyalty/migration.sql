@@ -11,6 +11,8 @@ CREATE TABLE "LoyaltyAdjustment" (
     "idempotencyKey" TEXT,
     "createdAt" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
 
+    CONSTRAINT "LoyaltyAdjustment_pkey" PRIMARY KEY ("id")
+);
 
 CREATE UNIQUE INDEX "LoyaltyAdjustment_businessId_idempotencyKey_key" ON "LoyaltyAdjustment"("businessId", "idempotencyKey");
 CREATE INDEX "LoyaltyAdjustment_businessId_customerId_createdAt_idx" ON "LoyaltyAdjustment"("businessId", "customerId", "createdAt");
