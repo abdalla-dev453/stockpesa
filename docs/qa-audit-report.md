@@ -269,40 +269,44 @@ That implementation follow-up recorded code changes for several baseline finding
 
 ## Re-test addendum — 29 December 2026
 
-This addendum records checks run against application source content now captured by commit `2d10fa0ed0ebae34ce7e0c8f94ba87cb5d3e0b8f` on `docs/release-readiness`. The tests were run immediately before the commit against the same application file contents. The report edit that records this hash is a documentation-only follow-up.
+This addendum's latest backend results are against commit `a57eb5d76fd23cb0ed3f42af0548a69ccaf50764` on `docs/release-readiness`, which adds the QA-009 integration assertion. The full suite ran against the same application/test contents immediately before that commit; the integration test was rerun after commit on a clean working tree. Earlier 2d10fa0 results are retained in the initial QA-009 log below and are superseded for backend test counts.
 
 ### Current release verdict
 
-**NOT READY for release.** Backend unit and in-memory HTTP tests pass, but database-backed integration, Flutter analysis/tests, a local service health check, Android/device flows, and deployment smoke tests have not been completed. This report does not certify completeness or a live deployment.
+**NOT READY for release.** The backend database-backed suite and a local API health check now pass, but Flutter analysis/tests, the mobile receipt/PDF flow, a signed Android build installed on a device, a full Compose stack launch with health check, and a staging deployment smoke test remain incomplete. This report does not certify completeness or a live deployment.
 
 | Area | Result | Evidence / limit |
 |---|---|---|
-| Backend build and tests | PASS for current suite | Against the isolated `stockpesa_test` database, `npm test` passed all 28 tests with 0 skipped. `npm run test:integration` passed its API integration test (1 pass, 0 skipped). |
+| Backend build and tests | PASS for current suite | Against isolated `stockpesa_test`, `npm test` passed 28/28 with 0 skipped; `npm run test:integration` passed 1/1 with 0 skipped. The one broad API integration test has many assertions; four additional DB-backed tests cover concurrency and returns. |
 | Prisma schema | PASS | `cd backend && npx prisma validate` succeeds. This does not apply migrations to a database. |
 | Compose configuration | PASS | `docker compose config --quiet` and `docker compose -f docker-compose.prod.yml config --quiet` both succeed. This validates configuration only. |
 | Diff whitespace | PASS | `git diff --check` succeeds. |
 | Flutter analyzer | BLOCKED | `flutter analyze lib test` could not start: the mounted SDK at `/mnt/c/Users/dulla/flutter` has no `bin/cache/dart-sdk/bin/dart` and cannot initialize its cache here. |
 | Flutter tests | NOT RUN | No usable Flutter/Dart SDK was available for this re-test. |
-| Local API/database | PARTIAL HEALTH CHECK ONLY | `GET /health` returned HTTP 200 with `{"status":"ok","database":"ok"}` from the existing local Nest watch process (Node PID 11996, parent `nest start --watch` PID 6191). `backend/.env` points that process at the local PostgreSQL database `stockpesa` on `localhost:5432`. This was not a Compose stack or the isolated test database. The earlier isolated Compose image build stalled before containers started. |
+| Local API/database | PARTIAL HEALTH CHECK ONLY | `GET /health` returned HTTP 200 with `{"status":"ok","database":"ok"}` from the existing local Nest watch process (Node PID 11996, parent `nest start --watch` PID 6191). `backend/.env` points that process at local PostgreSQL database `stockpesa` on `localhost:5432`. This was not a Compose stack or the isolated test database. The earlier Compose image build stalled before containers started. |
 | Deployment | NOT VERIFIED | `docs/deployment-checklist.md` states production is not deployed. A Netlify config and production Compose template are not deployment evidence; no live target or provider status was available. |
 
 ### Changes represented in the committed snapshot
 
 Static inspection of the committed application snapshot shows changes to auth/session security, cashier cost-field redaction, mobile sign-in wording, theme contrast, dashboard motion, product-cost visibility, Compose configuration, and tests. The current backend suite passes against the isolated test database, but mobile/device acceptance remains unverified. Passing backend tests do not establish mobile rendering or PDF behavior.
 
+The database-backed integration coverage is one Node test case with assertions for tenant isolation, role checks, stock intake/audit, CSV import replay, sales and sale detail, seller identity, payments, M-Pesa, returns, and related idempotency. `npm test` also ran four separate database-backed concurrency/return tests. Ten auth/session tests use in-memory HTTP mocks; money, M-Pesa helper, redaction-interceptor, storage, and Compose checks are unit/config tests. QA-002 is therefore **partially closed**: these existing scenarios pass, but the suite is not broad end-to-end or device coverage.
+
 ### Database target note
 
 During test setup, the first `prisma db push` invocation set `DATABASE_URL_TEST`, but Prisma reads `DATABASE_URL`; it therefore loaded `backend/.env` and targeted the local `stockpesa` database. Prisma reported that schema as “now in sync,” but that output does not establish whether it applied DDL. No integration suite or test fixture writes were run against that database. Subsequent schema push and all integration/full-suite runs explicitly set `DATABASE_URL`/`DATABASE_URL_TEST` to the isolated `stockpesa_test` container. The temporary container has since been stopped and removed.
+
+Afterward, read-only `npx prisma migrate status` against the local `stockpesa` database exited successfully and reported **11 migrations not yet applied**, from `20261115000000_v1_initial` through `20261229000000_auth_sessions_and_lockout`. This shows migration history is not recorded as applied there; it does not prove whether the earlier schema push changed DDL or that the current database matches the schema. Do not apply migrations to that local database based on this status alone; it needs a reviewed baseline/schema comparison first.
 
 ### Original finding dispositions
 
 | Finding | Current disposition | Remaining release evidence |
 |---|---|---|
 | QA-001 — Android release signing | Code now avoids debug signing and reads operator key properties. | Signed AAB build and device install not verified. |
-| QA-002 — backend critical-path coverage | Backend tests added; on the isolated test database, `npm test` passed 28 tests with 0 skipped and `npm run test:integration` passed 1 test with 0 skipped. | These results cover the current automated suite; mobile/device and broader acceptance cases remain. |
-| QA-003 — manual M-Pesa | Manual receipt entry exists in code; helper tests pass. | API/UI flow, duplicate reference, callback and staging behavior remain unverified. |
-| QA-004 — stock intake audit | Audit write is in the intake transaction. | Its database-backed assertion remains skipped with the integration suite. |
-| QA-005 — CSV retry safety | Import identity/replay handling exists in code. | Database-backed repeated-confirm test remains unrun. |
+| QA-002 — backend critical-path coverage | Partially closed. On isolated test DB, `npm test` passed 28/28 with 0 skipped; integration passed 1/1. The single API integration test asserts tenant isolation, role checks, stock audit, CSV replay, sales, seller identity, payment/M-Pesa, and returns; four other DB-backed cases cover concurrency/returns. | No complete API matrix, device acceptance, or PDF verification. |
+| QA-003 — manual M-Pesa | Manual receipt entry exists; helper tests and the API integration flow ran. | Live Daraja/staging callback and mobile UI behavior remain unverified. |
+| QA-004 — stock intake audit | **Verified in API integration**: the audit row count assertion for `stock.intake` ran and passed against `stockpesa_test`. | No remaining gap for this assertion; broader intake/device behavior is separate. |
+| QA-005 — CSV retry safety | **Verified in API integration**: first confirm creates one row and replay returns the original result with `replayed: true`. | Malformed-upload and wider import cases remain outside this assertion. |
 | QA-006 — report dimensions/PDF | Deferred; requested dimensions and report PDF export remain absent. | Product scope decision or implementation and acceptance testing required. |
 | QA-007 — password reset | Deferred; no self-service reset flow is evidenced. | Recovery path remains an open product/release gap. |
 | QA-008 — audit viewer | Deferred; no user-facing audit review path is evidenced. | Remains open if audit review is a release commitment. |
@@ -348,7 +352,7 @@ Remaining gaps: run Flutter analysis/tests and inspect a manager-opened receipt/
 1. Re-run from a clean checkout of the recorded application snapshot and capture the tested commit hash.
 2. Done for commit `a57eb5d` against the disposable `stockpesa_test` database: integration 1/1 passed, and full backend suite 28/28 passed with no skips. Rerun after subsequent backend changes.
 3. On a writable Flutter SDK, run `flutter analyze lib test` and `flutter test`; then build and install the intended Android release artifact with operator-provided signing credentials.
-4. Apply Prisma migrations to a clean disposable database, start the Compose stack, and verify database readiness plus `GET /health`.
+4. The standalone disposable test DB was initialized and passed integration checks. A Compose launch is still unverified: start the full Compose stack separately and verify database readiness plus `GET /health` before release.
 5. Exercise role and tenant boundaries, cashier cost hiding in API/screens/reports/exports, auth lockout/session refresh, stock, checkout, returns, M-Pesa, receipts, offline sync, dark mode, and dashboard updates on a device or emulator.
 6. Verify the Netlify build and staging deployment through the actual provider, run a staging smoke test, and record the real deployment URL/status. Review production secrets, volumes, migrations, backups, and rollback before production release.
 7. Keep historical checks labeled as superseded, retain the committed application snapshot hash, list open defects, and retain the explicit go/no-go decision.
