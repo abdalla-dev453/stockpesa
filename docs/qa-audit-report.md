@@ -4,7 +4,7 @@
 
 ## Latest release status — 29 December 2026
 
-**Governing verdict: NO-GO.** The current re-test addendum at the end of this report is authoritative for the 29 December checks. The November audit and its “After-change checks” below are historical. The tested application source snapshot is commit `2d10fa0ed0ebae34ce7e0c8f94ba87cb5d3e0b8f`. The QA report is maintained in separate documentation-only commits; `git log -1 --format=%H -- docs/qa-audit-report.md` identifies the latest report-file revision. Do not treat this report as deployment confirmation.
+**Governing verdict: NO-GO.** The current re-test addendum at the end of this report is authoritative for the latest checks. The November audit and its “After-change checks” below are historical. The latest tested application/test snapshot is commit `a57eb5d76fd23cb0ed3f42af0548a69ccaf50764`. The QA report is maintained in separate documentation-only commits; `git log -1 --format=%H -- docs/qa-audit-report.md` identifies the latest report-file revision. Do not treat this report as deployment confirmation.
 
 **Scope:** static review of backend, Prisma schema/migration, app configuration, Flutter screens/API wiring, documentation, and automated checks available in this environment.
 
@@ -277,39 +277,43 @@ This addendum records checks run against application source content now captured
 
 | Area | Result | Evidence / limit |
 |---|---|---|
-| Backend build and tests | PASS, partial | `cd backend && npm test`: build succeeds; 23 tests pass and 5 PostgreSQL-dependent tests are skipped. |
+| Backend build and tests | PASS for current suite | Against the isolated `stockpesa_test` database, `npm test` passed all 28 tests with 0 skipped. `npm run test:integration` passed its API integration test (1 pass, 0 skipped). |
 | Prisma schema | PASS | `cd backend && npx prisma validate` succeeds. This does not apply migrations to a database. |
 | Compose configuration | PASS | `docker compose config --quiet` and `docker compose -f docker-compose.prod.yml config --quiet` both succeed. This validates configuration only. |
 | Diff whitespace | PASS | `git diff --check` succeeds. |
 | Flutter analyzer | BLOCKED | `flutter analyze lib test` could not start: the mounted SDK at `/mnt/c/Users/dulla/flutter` has no `bin/cache/dart-sdk/bin/dart` and cannot initialize its cache here. |
 | Flutter tests | NOT RUN | No usable Flutter/Dart SDK was available for this re-test. |
-| Local API/database | NOT RUN | An isolated `docker compose -p stockpesa-review up --build -d` was attempted. The image build stalled during Debian package download; it was canceled before containers started. No health request was made. |
+| Local API/database | PARTIAL HEALTH CHECK ONLY | `GET /health` returned HTTP 200 with `{"status":"ok","database":"ok"}` from the existing local Nest watch process (Node PID 11996, parent `nest start --watch` PID 6191). `backend/.env` points that process at the local PostgreSQL database `stockpesa` on `localhost:5432`. This was not a Compose stack or the isolated test database. The earlier isolated Compose image build stalled before containers started. |
 | Deployment | NOT VERIFIED | `docs/deployment-checklist.md` states production is not deployed. A Netlify config and production Compose template are not deployment evidence; no live target or provider status was available. |
 
 ### Changes represented in the committed snapshot
 
-Static inspection of the committed application snapshot shows changes to auth/session security, cashier cost-field redaction, mobile sign-in wording, theme contrast, dashboard motion, product-cost visibility, Compose configuration, and tests. These changes still lack full mobile and database-backed acceptance testing. The backend auth/session and security tests are included in the 23 passing tests; their passing result does not cover PostgreSQL behavior or mobile rendering.
+Static inspection of the committed application snapshot shows changes to auth/session security, cashier cost-field redaction, mobile sign-in wording, theme contrast, dashboard motion, product-cost visibility, Compose configuration, and tests. The current backend suite passes against the isolated test database, but mobile/device acceptance remains unverified. Passing backend tests do not establish mobile rendering or PDF behavior.
+
+### Database target note
+
+During test setup, the first `prisma db push` invocation set `DATABASE_URL_TEST`, but Prisma reads `DATABASE_URL`; it therefore loaded `backend/.env` and targeted the local `stockpesa` database. Prisma reported that schema as “now in sync,” but that output does not establish whether it applied DDL. No integration suite or test fixture writes were run against that database. Subsequent schema push and all integration/full-suite runs explicitly set `DATABASE_URL`/`DATABASE_URL_TEST` to the isolated `stockpesa_test` container. The temporary container has since been stopped and removed.
 
 ### Original finding dispositions
 
 | Finding | Current disposition | Remaining release evidence |
 |---|---|---|
 | QA-001 — Android release signing | Code now avoids debug signing and reads operator key properties. | Signed AAB build and device install not verified. |
-| QA-002 — backend critical-path coverage | Backend tests added; current `npm test` has 23 passes and 5 PostgreSQL-dependent skips. | `npm run test:integration` against the required disposable test database remains unrun. |
+| QA-002 — backend critical-path coverage | Backend tests added; on the isolated test database, `npm test` passed 28 tests with 0 skipped and `npm run test:integration` passed 1 test with 0 skipped. | These results cover the current automated suite; mobile/device and broader acceptance cases remain. |
 | QA-003 — manual M-Pesa | Manual receipt entry exists in code; helper tests pass. | API/UI flow, duplicate reference, callback and staging behavior remain unverified. |
 | QA-004 — stock intake audit | Audit write is in the intake transaction. | Its database-backed assertion remains skipped with the integration suite. |
 | QA-005 — CSV retry safety | Import identity/replay handling exists in code. | Database-backed repeated-confirm test remains unrun. |
 | QA-006 — report dimensions/PDF | Deferred; requested dimensions and report PDF export remain absent. | Product scope decision or implementation and acceptance testing required. |
 | QA-007 — password reset | Deferred; no self-service reset flow is evidenced. | Recovery path remains an open product/release gap. |
 | QA-008 — audit viewer | Deferred; no user-facing audit review path is evidenced. | Remains open if audit review is a release commitment. |
-| QA-009 — receipt seller identity | Backend seller lookup/use is present in code. | **BLOCKED at Verify** on 29 December 2026: Flutter analysis could not start and no disposable test database was configured, so the cashier-to-manager receipt path was not reproduced. Cross-user receipt/PDF behavior remains unverified. |
+| QA-009 — receipt seller identity | Backend API half **VERIFIED** by an integration regression test on commit `a57eb5d`. | Mobile receipt/PDF rendering remains **BLOCKED** because Flutter analysis/test tooling and a device are unavailable. |
 | QA-010 — demo seed isolation | Production seed tooling/guardrails were deferred; Compose config checks pass. | Production environment and seed-account absence have not been verified. |
 
 ### Cashier cost-redaction coverage
 
 The current passing suite includes `CostRedactionInterceptor strips cost fields at any depth for CASHIER and preserves them for other roles` in `backend/test/security-hardening.test.js`. This verifies the interceptor behavior in-process. It is not a full HTTP/API integration check and does not verify screen rendering, reports, exports, or every endpoint against PostgreSQL; those remain on the device/API re-test checklist.
 
-### QA-009 iteration log — 29 December 2026
+### QA-009 iteration log — initial blocked attempt, 29 December 2026
 
 ```text
 Finding:        QA-009
@@ -319,14 +323,30 @@ Reproduced?:    blocked — DATABASE_URL_TEST is unset; Flutter analysis cannot 
 Fix commit:     2d10fa0 (seller lookup/use was present before this iteration; no fix made in this iteration)
 Tests run:      npm test: 23 pass, 5 skipped; Prisma validate: pass; docker compose config: pass; flutter analyze: blocked; GET /health: HTTP 200 (not a QA-009 reproduction)
 Confirmed on:   not confirmed; no clean-checkout reproduction completed
-Status:         Blocked
-Remaining gaps: run the integration suite with a disposable test database, then verify the receipt as a different authorized user on a working Flutter device/emulator.
+Status:         Backend sub-gate later verified; mobile sub-gate remains blocked
+Remaining gaps at that attempt: provide a disposable test database and working Flutter/device environment. The backend gap was later closed by commit `a57eb5d`; the mobile/PDF sub-gate remains blocked.
+```
+
+### QA-009 backend confirmation — commit `a57eb5d`
+
+The existing integration assertion covered an owner-created sale read by a cashier, the reverse of the original QA-009 acceptance path. The test now separately creates a dedicated product/stock fixture, sells it as `Integration Cashier`, reads the sale as the owner, and asserts `cashierName` is `Integration Cashier`.
+
+```text
+Finding:        QA-009 backend/API sub-gate
+Commit tested:  a57eb5d76fd23cb0ed3f42af0548a69ccaf50764 (clean working tree)
+Expected:       Manager receipt detail identifies the cashier who created the sale.
+Reproduced?:    yes — manager GET /sales/:id returned cashierName "Integration Cashier" for a cashier-created sale.
+Fix commit:     a57eb5d (integration regression coverage; application seller lookup was already in 2d10fa0)
+Tests run:      npm run test:integration: 1 pass, 0 skipped; npm test: 28 pass, 0 skipped on the same source contents; Flutter analysis remains blocked.
+Confirmed on:   a57eb5d, clean working tree; integration reproduction rerun after commit passed.
+Status:         Backend/API Verified; mobile/PDF sub-gate Blocked
+Remaining gaps: run Flutter analysis/tests and inspect a manager-opened receipt/PDF on a device or emulator.
 ```
 
 ### Re-test checklist
 
 1. Re-run from a clean checkout of the recorded application snapshot and capture the tested commit hash.
-2. Configure a disposable PostgreSQL database whose name contains `test`; run `npm run test:integration` and rerun `npm test` so the database-dependent cases are exercised.
+2. Done for commit `a57eb5d` against the disposable `stockpesa_test` database: integration 1/1 passed, and full backend suite 28/28 passed with no skips. Rerun after subsequent backend changes.
 3. On a writable Flutter SDK, run `flutter analyze lib test` and `flutter test`; then build and install the intended Android release artifact with operator-provided signing credentials.
 4. Apply Prisma migrations to a clean disposable database, start the Compose stack, and verify database readiness plus `GET /health`.
 5. Exercise role and tenant boundaries, cashier cost hiding in API/screens/reports/exports, auth lockout/session refresh, stock, checkout, returns, M-Pesa, receipts, offline sync, dark mode, and dashboard updates on a device or emulator.
