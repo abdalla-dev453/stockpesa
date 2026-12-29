@@ -302,12 +302,26 @@ Static inspection of the committed application snapshot shows changes to auth/se
 | QA-006 — report dimensions/PDF | Deferred; requested dimensions and report PDF export remain absent. | Product scope decision or implementation and acceptance testing required. |
 | QA-007 — password reset | Deferred; no self-service reset flow is evidenced. | Recovery path remains an open product/release gap. |
 | QA-008 — audit viewer | Deferred; no user-facing audit review path is evidenced. | Remains open if audit review is a release commitment. |
-| QA-009 — receipt seller identity | Backend seller lookup/use is present in code. | The mobile seller-name path is unverified in this re-test because Flutter analysis was blocked; cross-user receipt/PDF behavior remains unverified. |
+| QA-009 — receipt seller identity | Backend seller lookup/use is present in code. | **BLOCKED at Verify** on 29 December 2026: Flutter analysis could not start and no disposable test database was configured, so the cashier-to-manager receipt path was not reproduced. Cross-user receipt/PDF behavior remains unverified. |
 | QA-010 — demo seed isolation | Production seed tooling/guardrails were deferred; Compose config checks pass. | Production environment and seed-account absence have not been verified. |
 
 ### Cashier cost-redaction coverage
 
 The current passing suite includes `CostRedactionInterceptor strips cost fields at any depth for CASHIER and preserves them for other roles` in `backend/test/security-hardening.test.js`. This verifies the interceptor behavior in-process. It is not a full HTTP/API integration check and does not verify screen rendering, reports, exports, or every endpoint against PostgreSQL; those remain on the device/API re-test checklist.
+
+### QA-009 iteration log — 29 December 2026
+
+```text
+Finding:        QA-009
+Commit tested:  6673c78716f639b277fac72660579837ec05ac71 (clean at Check; app source matches 2d10fa0)
+Expected:       A receipt opened by an owner/manager shows the name of the cashier who made the sale.
+Reproduced?:    blocked — DATABASE_URL_TEST is unset; Flutter analysis cannot initialize its mounted SDK. No test sale or cross-user receipt was created/opened.
+Fix commit:     2d10fa0 (seller lookup/use was present before this iteration; no fix made in this iteration)
+Tests run:      npm test: 23 pass, 5 skipped; Prisma validate: pass; docker compose config: pass; flutter analyze: blocked; GET /health: HTTP 200 (not a QA-009 reproduction)
+Confirmed on:   not confirmed; no clean-checkout reproduction completed
+Status:         Blocked
+Remaining gaps: run the integration suite with a disposable test database, then verify the receipt as a different authorized user on a working Flutter device/emulator.
+```
 
 ### Re-test checklist
 
