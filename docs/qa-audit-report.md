@@ -2,11 +2,15 @@
 
 **Audit date:** 15 November 2026
 
+## Latest release status — 29 December 2026
+
+**Governing verdict: NO-GO.** The current re-test addendum at the end of this report is authoritative for the 29 December checks. The November audit and its “After-change checks” below are historical. The tested application source snapshot is commit `2d10fa0ed0ebae34ce7e0c8f94ba87cb5d3e0b8f`. The remaining report edit is documentation-only and does not change that tested application snapshot. Do not treat this report as deployment confirmation.
+
 **Scope:** static review of backend, Prisma schema/migration, app configuration, Flutter screens/API wiring, documentation, and automated checks available in this environment.
 
-**Code changes:** none. This audit did not change application code or add tests.
+**Original audit code changes:** none. The 15 November baseline audit did not change application code or add tests.
 
-## Verdict
+## Baseline verdict at original audit date
 
 **NOT READY for a live merchant demo or user pilot.** The API compiles and its small monetary helper test passes, but the backend/database and Flutter user journeys could not be run here. The Android release variant uses the debug signing key, which is not suitable for distribution. Several requested capabilities are also absent or only represented by the mock flow. A local owner-led walkthrough may be possible in a properly provisioned developer environment, but has not been demonstrated by this audit.
 
@@ -248,7 +252,9 @@ The owner confirmed implementation on 15 November 2026. The prior findings above
 | QA-009 receipt cashier | Sale detail now returns the seller’s name from a business-scoped user lookup; receipt service uses that value. | Build and Dart static analysis pass; cross-user device/PDF check remains pending. |
 | QA-006, QA-007, QA-008, QA-010 | No additional report dimensions/PDF export, password reset, audit viewer, or production seed tooling added in this pass. | Deferred as new scope or deployment process; see baseline findings. |
 
-### After-change checks
+### After-change checks (historical; superseded by the 29 December 2026 re-test addendum)
+
+These results were recorded during the earlier implementation pass. They are retained as history and do not describe the latest working-tree verification.
 
 - `cd backend && npm test`: exit 0; backend build and current Node test files pass.
 - `cd backend && npx prisma validate`: pass.
@@ -260,3 +266,57 @@ The owner confirmed implementation on 15 November 2026. The prior findings above
 ### Remaining acceptance gaps
 
 The implementation addresses the audited code-level P1/P2 defects listed as changed above, but those runtime-dependent scenarios have not been retested. Report PDF export and additional report dimensions, password reset, a user-facing audit viewer, and full Android/device release validation remain outside the completed work. **Current verdict remains NOT READY until the blocked integration and device checks pass.**
+
+## Re-test addendum — 29 December 2026
+
+This addendum records checks run against application source content now captured by commit `2d10fa0ed0ebae34ce7e0c8f94ba87cb5d3e0b8f` on `docs/release-readiness`. The tests were run immediately before the commit against the same application file contents. The report edit that records this hash is a documentation-only follow-up.
+
+### Current release verdict
+
+**NOT READY for release.** Backend unit and in-memory HTTP tests pass, but database-backed integration, Flutter analysis/tests, a local service health check, Android/device flows, and deployment smoke tests have not been completed. This report does not certify completeness or a live deployment.
+
+| Area | Result | Evidence / limit |
+|---|---|---|
+| Backend build and tests | PASS, partial | `cd backend && npm test`: build succeeds; 23 tests pass and 5 PostgreSQL-dependent tests are skipped. |
+| Prisma schema | PASS | `cd backend && npx prisma validate` succeeds. This does not apply migrations to a database. |
+| Compose configuration | PASS | `docker compose config --quiet` and `docker compose -f docker-compose.prod.yml config --quiet` both succeed. This validates configuration only. |
+| Diff whitespace | PASS | `git diff --check` succeeds. |
+| Flutter analyzer | BLOCKED | `flutter analyze lib test` could not start: the mounted SDK at `/mnt/c/Users/dulla/flutter` has no `bin/cache/dart-sdk/bin/dart` and cannot initialize its cache here. |
+| Flutter tests | NOT RUN | No usable Flutter/Dart SDK was available for this re-test. |
+| Local API/database | NOT RUN | An isolated `docker compose -p stockpesa-review up --build -d` was attempted. The image build stalled during Debian package download; it was canceled before containers started. No health request was made. |
+| Deployment | NOT VERIFIED | `docs/deployment-checklist.md` states production is not deployed. A Netlify config and production Compose template are not deployment evidence; no live target or provider status was available. |
+
+### Changes represented in the working tree
+
+Static inspection of the committed application snapshot shows changes to auth/session security, cashier cost-field redaction, mobile sign-in wording, theme contrast, dashboard motion, product-cost visibility, Compose configuration, and tests. These changes still lack full mobile and database-backed acceptance testing. The backend auth/session and security tests are included in the 23 passing tests; their passing result does not cover PostgreSQL behavior or mobile rendering.
+
+### Original finding dispositions
+
+| Finding | Current disposition | Remaining release evidence |
+|---|---|---|
+| QA-001 — Android release signing | Code now avoids debug signing and reads operator key properties. | Signed AAB build and device install not verified. |
+| QA-002 — backend critical-path coverage | Backend tests added; current `npm test` has 23 passes and 5 PostgreSQL-dependent skips. | `npm run test:integration` against the required disposable test database remains unrun. |
+| QA-003 — manual M-Pesa | Manual receipt entry exists in code; helper tests pass. | API/UI flow, duplicate reference, callback and staging behavior remain unverified. |
+| QA-004 — stock intake audit | Audit write is in the intake transaction. | Its database-backed assertion remains skipped with the integration suite. |
+| QA-005 — CSV retry safety | Import identity/replay handling exists in code. | Database-backed repeated-confirm test remains unrun. |
+| QA-006 — report dimensions/PDF | Deferred; requested dimensions and report PDF export remain absent. | Product scope decision or implementation and acceptance testing required. |
+| QA-007 — password reset | Deferred; no self-service reset flow is evidenced. | Recovery path remains an open product/release gap. |
+| QA-008 — audit viewer | Deferred; no user-facing audit review path is evidenced. | Remains open if audit review is a release commitment. |
+| QA-009 — receipt seller identity | Seller lookup/use is present in code. | Cross-user receipt/PDF behavior remains unverified; earlier Dart analysis is historical. |
+| QA-010 — demo seed isolation | Production seed tooling/guardrails were deferred; Compose config checks pass. | Production environment and seed-account absence have not been verified. |
+
+### Cashier cost-redaction coverage
+
+The current passing suite includes `CostRedactionInterceptor strips cost fields at any depth for CASHIER and preserves them for other roles` in `backend/test/security-hardening.test.js`. This verifies the interceptor behavior in-process. It is not a full HTTP/API integration check and does not verify screen rendering, reports, exports, or every endpoint against PostgreSQL; those remain on the device/API re-test checklist.
+
+### Re-test checklist
+
+1. Re-run from a clean or explicitly recorded working tree and capture the tested commit hash.
+2. Configure a disposable PostgreSQL database whose name contains `test`; run `npm run test:integration` and rerun `npm test` so the database-dependent cases are exercised.
+3. On a writable Flutter SDK, run `flutter analyze lib test` and `flutter test`; then build and install the intended Android release artifact with operator-provided signing credentials.
+4. Apply Prisma migrations to a clean disposable database, start the Compose stack, and verify database readiness plus `GET /health`.
+5. Exercise role and tenant boundaries, cashier cost hiding in API/screens/reports/exports, auth lockout/session refresh, stock, checkout, returns, M-Pesa, receipts, offline sync, dark mode, and dashboard updates on a device or emulator.
+6. Verify the Netlify build and staging deployment through the actual provider, run a staging smoke test, and record the real deployment URL/status. Review production secrets, volumes, migrations, backups, and rollback before production release.
+7. Keep historical checks labeled as superseded, retain the committed application snapshot hash, list open defects, and retain the explicit go/no-go decision.
+
+Until the blocked checks pass and deployment is verified, the release gate remains **NO-GO**.
