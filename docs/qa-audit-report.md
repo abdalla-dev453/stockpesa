@@ -4,7 +4,7 @@
 
 ## Latest release status — 29 December 2026
 
-**Governing verdict: NO-GO.** The current re-test addendum at the end of this report is authoritative for the 29 December checks. The November audit and its “After-change checks” below are historical. The tested application source snapshot is commit `2d10fa0ed0ebae34ce7e0c8f94ba87cb5d3e0b8f`. The remaining report edit is documentation-only and does not change that tested application snapshot. Do not treat this report as deployment confirmation.
+**Governing verdict: NO-GO.** The current re-test addendum at the end of this report is authoritative for the 29 December checks. The November audit and its “After-change checks” below are historical. The tested application source snapshot is commit `2d10fa0ed0ebae34ce7e0c8f94ba87cb5d3e0b8f`. This report revision is a documentation-only follow-up and does not change that tested application snapshot. Do not treat this report as deployment confirmation.
 
 **Scope:** static review of backend, Prisma schema/migration, app configuration, Flutter screens/API wiring, documentation, and automated checks available in this environment.
 
