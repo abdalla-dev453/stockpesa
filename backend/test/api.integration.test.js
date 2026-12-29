@@ -338,6 +338,27 @@ test('API integration: tenant boundary, stock idempotency, sale, and M-Pesa flow
     const receiptAsCashier = await call(`/sales/${sale.data.id}`, { token: cashierLogin.data.accessToken });
     assert.equal(receiptAsCashier.status, 200);
     assert.equal(receiptAsCashier.data.cashierName, 'Integration Owner a');
+    const cashierReceiptProduct = await call('/products', {
+      method: 'POST', token: ownerA,
+      body: { name: 'Cashier Receipt Item', sku: 'QA009-RECEIPT', unit: 'piece', buyingPrice: 5, sellingPrice: 10 },
+    });
+    assert.equal(cashierReceiptProduct.status, 201);
+    assert.equal((await call('/stock/intake', {
+      method: 'POST', token: ownerA, key: 'qa009-receipt-intake',
+      body: { productId: cashierReceiptProduct.data.id, quantity: 2, unitCost: 5 },
+    })).status, 201);
+    const cashierSaleBody = {
+      items: [{ productId: cashierReceiptProduct.data.id, quantity: 1 }],
+      method: 'CASH', amountPaid: 10,
+    };
+    const cashierSale = await call('/sales', {
+      method: 'POST', token: cashierLogin.data.accessToken,
+      key: 'cashier-sale-for-manager-receipt', body: cashierSaleBody,
+    });
+    assert.equal(cashierSale.status, 201, JSON.stringify(cashierSale));
+    const cashierSaleReceiptAsOwner = await call(`/sales/${cashierSale.data.id}`, { token: ownerA });
+    assert.equal(cashierSaleReceiptAsOwner.status, 200);
+    assert.equal(cashierSaleReceiptAsOwner.data.cashierName, 'Integration Cashier');
     // Cashiers never receive what stock cost; owners still do.
     const costFields = /"(buyingPrice|oldBuyingPrice|unitCost|stockUnitCost|stockValue)"/;
     assert.doesNotMatch(JSON.stringify(receiptAsCashier.data), costFields);
