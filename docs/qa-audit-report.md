@@ -4,7 +4,7 @@
 
 ## Latest release status — 29 December 2026
 
-**Governing verdict: NO-GO.** The current re-test addendum at the end of this report is authoritative for the latest checks. The November audit and its “After-change checks” below are historical. The latest tested application/test snapshot is commit `a57eb5d76fd23cb0ed3f42af0548a69ccaf50764`. The QA report is maintained in separate documentation-only commits; `git log -1 --format=%H -- docs/qa-audit-report.md` identifies the latest report-file revision. Do not treat this report as deployment confirmation.
+**Governing verdict: NO-GO.** The current re-test addendum at the end of this report is authoritative for the latest checks. The November audit and its “After-change checks” below are historical. The latest tested application/test snapshot is commit `49016c62125bdfaa08586f7394ab7c3d1de5b6bf`. The QA report is maintained in separate documentation-only commits; `git log -1 --format=%H -- docs/qa-audit-report.md` identifies the latest report-file revision. Do not treat this report as deployment confirmation.
 
 **Scope:** static review of backend, Prisma schema/migration, app configuration, Flutter screens/API wiring, documentation, and automated checks available in this environment.
 
@@ -269,15 +269,15 @@ That implementation follow-up recorded code changes for several baseline finding
 
 ## Re-test addendum — 29 December 2026
 
-This addendum's latest backend results are against commit `a57eb5d76fd23cb0ed3f42af0548a69ccaf50764` on `docs/release-readiness`, which adds the QA-009 integration assertion. The full suite ran against the same application/test contents immediately before that commit; the integration test was rerun after commit on a clean working tree. Earlier 2d10fa0 results are retained in the initial QA-009 log below and are superseded for backend test counts.
+This addendum's latest backend results are against commit `49016c62125bdfaa08586f7394ab7c3d1de5b6bf` on `docs/release-readiness`, which adds QA-006 PDF export and its API audit assertion. The full suite passed against the same application/test contents immediately before that commit; integration passed again after commit on a clean working tree. QA-009's test-only change is in `a57eb5d`; earlier results are retained in its log below.
 
 ### Current release verdict
 
-**NOT READY for release.** The backend database-backed suite and a local API health check now pass, but Flutter analysis/tests, the mobile receipt/PDF flow, a signed Android build installed on a device, a full Compose stack launch with health check, and a staging deployment smoke test remain incomplete. This report does not certify completeness or a live deployment.
+**NOT READY for release.** Backend database-backed tests pass, but Flutter analysis/tests and visual verification of the new PDF export remain blocked. The signed Android install, a full Compose stack launch with health check, and staging deployment smoke test are also incomplete. This report does not certify completeness or a live deployment.
 
 | Area | Result | Evidence / limit |
 |---|---|---|
-| Backend build and tests | PASS for current suite | Against isolated `stockpesa_test`, `npm test` passed 28/28 with 0 skipped; `npm run test:integration` passed 1/1 with 0 skipped. The one broad API integration test has many assertions; four additional DB-backed tests cover concurrency and returns. |
+| Backend build and tests | PASS for current suite | Against isolated `stockpesa_test`, `npm test` passed 28/28 with 0 skipped on the source contents committed as `49016c6`; `npm run test:integration` passed 1/1 with 0 skipped and was rerun after commit on a clean working tree. Four additional DB-backed tests cover concurrency and returns. |
 | Prisma schema | PASS | `cd backend && npx prisma validate` succeeds. This does not apply migrations to a database. |
 | Compose configuration | PASS | `docker compose config --quiet` and `docker compose -f docker-compose.prod.yml config --quiet` both succeed. This validates configuration only. |
 | Diff whitespace | PASS | `git diff --check` succeeds. |
@@ -288,7 +288,7 @@ This addendum's latest backend results are against commit `a57eb5d76fd23cb0ed3f4
 
 ### Changes represented in the committed snapshot
 
-Static inspection of the committed application snapshot shows changes to auth/session security, cashier cost-field redaction, mobile sign-in wording, theme contrast, dashboard motion, product-cost visibility, Compose configuration, and tests. The current backend suite passes against the isolated test database, but mobile/device acceptance remains unverified. Passing backend tests do not establish mobile rendering or PDF behavior.
+Static inspection of the committed application snapshot shows changes to auth/session security, cashier cost-field redaction, mobile sign-in wording, theme contrast, dashboard motion, product-cost visibility, Compose configuration, and PDF report export. The current backend suite passes against the isolated test database, but mobile/device acceptance remains unverified. Passing backend tests do not establish mobile PDF rendering or layout.
 
 The database-backed integration coverage is one Node test case with assertions for tenant isolation, role checks, stock intake/audit, CSV import replay, sales and sale detail, seller identity, payments, M-Pesa, returns, and related idempotency. `npm test` also ran four separate database-backed concurrency/return tests. Ten auth/session tests use in-memory HTTP mocks; money, M-Pesa helper, redaction-interceptor, storage, and Compose checks are unit/config tests. QA-002 is therefore **partially closed**: these existing scenarios pass, but the suite is not broad end-to-end or device coverage.
 
@@ -307,7 +307,7 @@ Afterward, read-only `npx prisma migrate status` against the local `stockpesa` d
 | QA-003 — manual M-Pesa | Manual receipt entry exists; helper tests and the API integration flow ran. | Live Daraja/staging callback and mobile UI behavior remain unverified. |
 | QA-004 — stock intake audit | **Verified in API integration**: the audit row count assertion for `stock.intake` ran and passed against `stockpesa_test`. | No remaining gap for this assertion; broader intake/device behavior is separate. |
 | QA-005 — CSV retry safety | **Verified in API integration**: first confirm creates one row and replay returns the original result with `replayed: true`. | Malformed-upload and wider import cases remain outside this assertion. |
-| QA-006 — report dimensions/PDF | Deferred; requested dimensions and report PDF export remain absent. | Product scope decision or implementation and acceptance testing required. |
+| QA-006 — report dimensions/PDF | The mobile business-summary PDF export and backend PDF audit acceptance are implemented in `49016c6`. | Flutter analysis, file-save flow, and PDF layout remain unverified. Detailed cashier/date groupings and other requested report dimensions remain deferred. |
 | QA-007 — password reset | Deferred; no self-service reset flow is evidenced. | Recovery path remains an open product/release gap. |
 | QA-008 — audit viewer | Deferred; no user-facing audit review path is evidenced. | Remains open if audit review is a release commitment. |
 | QA-009 — receipt seller identity | Backend API half **VERIFIED** by an integration regression test on commit `a57eb5d`. | Mobile receipt/PDF rendering remains **BLOCKED** because Flutter analysis/test tooling and a device are unavailable. |
@@ -347,11 +347,27 @@ Status:         Backend/API Verified; mobile/PDF sub-gate Blocked
 Remaining gaps: run Flutter analysis/tests and inspect a manager-opened receipt/PDF on a device or emulator.
 ```
 
+### QA-006 PDF export slice — commit `49016c6`
+
+The Reports screen now has a PDF export action that saves a business-summary PDF with sales, payment methods, top products, customer balances, and low-stock rows, and records the export audit. The API now accepts and audits `format: pdf`. This does not add the deferred cashier/date report dimensions.
+
+```text
+Finding:        QA-006 PDF export slice
+Commit tested:  49016c62125bdfaa08586f7394ab7c3d1de5b6bf
+Expected:       Owner/manager can save a business-summary PDF and the API records a PDF report export.
+Reproduced?:    yes — initial integration assertion received HTTP 400 because only csv was allowed.
+Fix commit:     49016c6
+Tests run:      npm run test:integration: 1 pass, 0 skipped; npm test: 28 pass, 0 skipped; Prisma validate and Compose config pass; Flutter analyze/test blocked by mounted SDK cache.
+Confirmed on:   49016c6 with clean working tree; API integration rerun passed. Mobile save/layout not confirmed.
+Status:         Backend/API Verified; Flutter/PDF rendering Blocked
+Remaining gaps: verify file save and PDF layout on Flutter/web and a mobile device; implement or defer remaining report dimensions explicitly.
+```
+
 ### Re-test checklist
 
 1. Re-run from a clean checkout of the recorded application snapshot and capture the tested commit hash.
-2. Done for commit `a57eb5d` against the disposable `stockpesa_test` database: integration 1/1 passed, and full backend suite 28/28 passed with no skips. Rerun after subsequent backend changes.
-3. On a writable Flutter SDK, run `flutter analyze lib test` and `flutter test`; then build and install the intended Android release artifact with operator-provided signing credentials.
+2. Done for commit `49016c6` against disposable `stockpesa_test`: integration 1/1 passed, and full backend suite 28/28 passed with no skips. Rerun after subsequent backend changes.
+3. On a writable Flutter SDK, run `flutter analyze lib test` and `flutter test`; verify PDF file save/layout; then build and install the intended Android release artifact with operator-provided signing credentials.
 4. The standalone disposable test DB was initialized and passed integration checks. A Compose launch is still unverified: start the full Compose stack separately and verify database readiness plus `GET /health` before release.
 5. Exercise role and tenant boundaries, cashier cost hiding in API/screens/reports/exports, auth lockout/session refresh, stock, checkout, returns, M-Pesa, receipts, offline sync, dark mode, and dashboard updates on a device or emulator.
 6. Verify the Netlify build and staging deployment through the actual provider, run a staging smoke test, and record the real deployment URL/status. Review production secrets, volumes, migrations, backups, and rollback before production release.
